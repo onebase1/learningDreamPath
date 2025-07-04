@@ -19,6 +19,7 @@ const requiresSubscription = createRouteMatcher([
 // Define public routes
 const isPublicRoute = createRouteMatcher([
   '/landing',
+  '/landing/course-preview(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/beta(.*)',

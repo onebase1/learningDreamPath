@@ -5,7 +5,8 @@ import { CheckCircle, Clock } from "lucide-react";
 import { getDashboardCourses } from "@/actions/get-dashboard-courses";
 import { InfoCard } from "./_components/info-card";
 import { DashboardCoursesList } from "./_components/dashboard-courses-list";
-import { db } from "@/lib/db";  
+import { CourseIntentHandler } from "./_components/course-intent-handler";
+import { db } from "@/lib/db";
 
 export default async function Dashboard() {
   const { userId } = await auth();
@@ -26,6 +27,8 @@ export default async function Dashboard() {
 
   return (
     <div className="p-6 space-y-6">
+      <CourseIntentHandler />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InfoCard
           icon={Clock}

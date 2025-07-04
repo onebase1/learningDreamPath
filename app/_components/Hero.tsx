@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button"
 import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
@@ -41,11 +43,20 @@ export default function Hero() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start mb-12">
-              <Button size="lg" asChild className="bg-slate-50 hover:text-blue-900  text-blue-900 hover:bg-gray-100">
-                <Link href="/sign-up">
-                  Start Free Trial
+              <Button size="lg" asChild className="bg-slate-50 hover:text-blue-900 text-blue-900 hover:bg-gray-100">
+                <a
+                  href="#courses"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const coursesSection = document.getElementById('courses');
+                    if (coursesSection) {
+                      coursesSection.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                >
+                  Try Courses Free
                   <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
+                </a>
               </Button>
               <Button size="lg" variant="outline" className="border-white hover:bg-white/10 hover:text-white">
                 <Link href="#pricing">View Pricing</Link>
