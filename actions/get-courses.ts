@@ -33,12 +33,27 @@ export const getCourses = async ({
   const userPlan = subscription?.planId.toLowerCase() || "free";
   const maxPerCategory = planLimits[userPlan] ?? 0;
 
-  // 2) Fetch all published courses matching the filters
+  // 2) Get user's profession for filtering
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { profession: true }
+  });
+  const userProfession = user?.profession;
+
+  // 3) Fetch all published courses matching the filters and user's profession
   const courses = await db.course.findMany({
     where: {
       isPublished: true,
       ...(title ? { title: { contains: title } } : {}),
       ...(categoryId ? { categoryId } : {}),
+      // Filter by profession: show courses for user's profession OR courses marked as "all"
+      ...(userProfession ? {
+        OR: [
+          { targetProfession: userProfession },
+          { targetProfession: "all" },
+          { targetProfession: null }, // Legacy courses without profession set
+        ]
+      } : {}),
     },
     include: {
       category: true,

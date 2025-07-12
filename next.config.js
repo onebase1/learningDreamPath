@@ -20,11 +20,23 @@ const nextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' *.clerk.dev *.stripe.com *.uploadthing.com *.mux.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: blob: *.supabase.co *.uploadthing.com *.clerk.dev *.stripe.com *.mux.com; connect-src 'self' *.clerk.dev *.stripe.com *.supabase.co *.uploadthing.com *.mux.com *.openai.com; media-src 'self' *.mux.com *.uploadthing.com; frame-src 'self' *.stripe.com *.clerk.dev;"
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' *.clerk.dev *.clerk.accounts.dev *.stripe.com *.uploadthing.com *.mux.com",
+              "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
+              "font-src 'self' fonts.gstatic.com",
+              "img-src 'self' data: blob: *.supabase.co *.uploadthing.com *.clerk.dev *.clerk.accounts.dev *.stripe.com *.mux.com",
+              "connect-src 'self' *.clerk.dev *.clerk.accounts.dev *.stripe.com *.supabase.co *.uploadthing.com *.mux.com *.openai.com",
+              "media-src 'self' *.mux.com *.uploadthing.com",
+              // Updated frame-src to include S3 buckets and PDF viewers
+              "frame-src 'self' *.stripe.com *.clerk.dev *.clerk.accounts.dev *.amazonaws.com *.s3.amazonaws.com *.s3.eu-north-1.amazonaws.com docs.google.com mozilla.github.io",
+              "object-src 'none'",
+              "base-uri 'self'"
+            ].join('; ')
           },
           {
             key: 'X-Frame-Options',
-            value: 'DENY'
+            value: 'SAMEORIGIN' // Changed from DENY to SAMEORIGIN to allow your own iframes
           },
           {
             key: 'X-Content-Type-Options',
@@ -63,18 +75,17 @@ const nextConfig = {
         hostname: "s3.us-west-2.amazonaws.com",
         pathname: "/**",
       },
+      // Add your S3 bucket for images too
+      {
+        protocol: "https",
+        hostname: "myoasisbucket.s3.eu-north-1.amazonaws.com",
+        pathname: "/**",
+      },
       {
         protocol: "https",
         hostname: "dreampath-platform.com",
         pathname: "/**",
       },
-      {
-        protocol: "https",
-        hostname: "dreampatlearning.com",
-        pathname: "/**",
-      },
-      
-
       {
         protocol: "https",
         hostname: "dreampatlearning.com",

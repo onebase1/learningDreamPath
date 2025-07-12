@@ -65,23 +65,23 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
     ? chapter.questions[0] 
     : null;
 
-  // Load saved content if available
+  // Load saved content if available with retry logic
   useEffect(() => {
-    const loadContent = async () => {
+    const loadContent = async (retryCount = 0) => {
       try {
         setIsLoading(true);
         if (!question) return;
-        
+
         const response = await axios.get(
           `/api/courses/${courseId}/chapters/${chapter.id}/temporary-answer`
         );
-        
+
         if (response.data.answers && response.data.answers.length > 0) {
           // Find the answer for our question
           const savedAnswer = response.data.answers.find(
             (answer: any) => answer.questionId === question.id
           );
-          
+
           if (savedAnswer) {
             setContent(savedAnswer.answer);
             countWords(savedAnswer.answer);
@@ -89,9 +89,20 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
             setSavedAt(new Date(savedAnswer.updatedAt));
           }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error loading writing content:", error);
-        toast.error("Failed to load your previous work");
+
+        // Handle 401 errors with retry
+        if (error.response?.status === 401 && retryCount < 2) {
+          console.log(`Retrying authentication... Attempt ${retryCount + 1}`);
+          setTimeout(() => loadContent(retryCount + 1), 1000 * (retryCount + 1));
+          return;
+        }
+
+        // Only show error toast if not a 401 or after max retries
+        if (error.response?.status !== 401 || retryCount >= 2) {
+          toast.error("Failed to load your previous work");
+        }
       } finally {
         setIsLoading(false);
       }
@@ -204,7 +215,7 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
       await saveContent(false);
       
       // Send the email
-      await axios.post('/api/email/send-writing', {
+      await axios.post('/api/email/send-writting', {
         email: emailAddress,
         content,
         subject: `OET Writing - ${chapter.title || 'Assignment'}`,

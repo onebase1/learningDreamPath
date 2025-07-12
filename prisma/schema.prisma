@@ -22,6 +22,7 @@ model Course {
   planTier        PlanTier?      @default(FREE)
   isPublished     Boolean        @default(false)
   categoryId      String?
+  targetProfession String?       @default("all") // "nursing" | "medicine" | "veterinary" | "pharmacy" | "physiotherapy" | "all"
   category        Category?      @relation(fields: [categoryId], references: [id])
   userAnswers     UserAnswer[]
   chapters        Chapter[]
@@ -36,6 +37,7 @@ model Course {
   updatedAt       DateTime       @updatedAt
 
   @@index([categoryId])
+  @@index([targetProfession])
 }
 
 model BetaFeedback {
@@ -134,10 +136,13 @@ model BetaFeedback {
   }
 
   model Category {
-    id      String   @id @default(uuid())
-    name    String   @unique
-    type    String?   // "reading-a" | "reading-bc" | "reading-complete" | "listening"
-    courses Course[]
+    id         String   @id @default(uuid())
+    name       String   @unique
+    type       String?   // "reading-a" | "reading-bc" | "reading-complete" | "listening" | "writing" | "speaking"
+    profession String?   @default("all") // "nursing" | "medicine" | "veterinary" | "pharmacy" | "physiotherapy" | "all"
+    courses    Course[]
+
+    @@index([profession])
   }
 
   model Attachment {
@@ -287,15 +292,20 @@ model BetaFeedback {
   }
 
   model User {
-    id            String    @id @default(cuid())
-    name          String?
-    email         String?   @unique
-    emailVerified DateTime?
-    credits       Int?      @default(1000)
-    image         String?
-    games         Game[]
-    accounts      Account[]
-    sessions      Session[]
+    id              String    @id @default(cuid())
+    name            String?
+    email           String?   @unique
+    emailVerified   DateTime?
+    credits         Int?      @default(1000)
+    image           String?
+    profession      String?   // "nursing" | "medicine" | "veterinary" | "pharmacy" | "physiotherapy"
+    experienceLevel String?   @default("beginner") // "beginner" | "intermediate" | "advanced"
+    onboardingCompleted Boolean @default(false)
+    games           Game[]
+    accounts        Account[]
+    sessions        Session[]
+
+    @@index([profession])
   }
 
   model Account {

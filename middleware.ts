@@ -19,13 +19,14 @@ const requiresSubscription = createRouteMatcher([
 // Define public routes
 const isPublicRoute = createRouteMatcher([
   '/landing',
-  '/landing/course-preview(.*)',
+  '/onboarding',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/beta(.*)',
   '/waitlist(.*)',
   '/api/waitlist(.*)',
   '/api/webhook(.*)',
+  '/api/onboarding(.*)',
   '/legal/(.*)',
   '/about(.*)',
   '/contact(.*)',
@@ -35,7 +36,7 @@ const isPublicRoute = createRouteMatcher([
 export default clerkMiddleware(async (auth, req) => {
   const { userId, redirectToSignIn } = await auth();
   const url = new URL(req.url);
-  
+
   if (url.pathname === '/' && !userId) {
     return NextResponse.redirect(new URL('/landing', req.url));
   }
@@ -50,6 +51,23 @@ export default clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {
     if (!userId) {
       return redirectToSignIn({ returnBackUrl: req.url });
+    }
+
+    // Check if user has completed onboarding (except for onboarding page itself)
+    if (url.pathname !== '/onboarding') {
+      try {
+        const user = await db.user.findUnique({
+          where: { id: userId },
+          select: { onboardingCompleted: true, profession: true }
+        });
+
+        if (!user?.onboardingCompleted || !user?.profession) {
+          return NextResponse.redirect(new URL('/onboarding', req.url));
+        }
+      } catch (error) {
+        console.error('Error checking onboarding status:', error);
+        // Continue to allow access if database check fails
+      }
     }
 
     if (requiresSubscription(req)) {
@@ -76,6 +94,8 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   return NextResponse.next();
+}, {
+  contentSecurityPolicy: {},
 });
 
 export const config = {

@@ -1,5 +1,5 @@
 //path: app/(course)/courses/[courseId]/chapters/[chapterId]/_components/ReadingAQuizCard.tsx
-// "use client";
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
@@ -44,9 +44,9 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
     onAnswerSelection(hasAnswers);
   }, [answers, onAnswerSelection]);
 
-  // Load existing answers  
+  // Load existing answers with retry logic
   useEffect(() => {
-    const loadAnswers = async () => {
+    const loadAnswers = async (retryCount = 0) => {
       try {
         setIsLoading(true);
         const response = await axios.get(
@@ -60,9 +60,20 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
           setAnswers(loadedAnswers);
           onAnswerSelection(Object.keys(loadedAnswers).length > 0);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error loading answers:", error);
-        toast.error("Failed to load previous answers");
+
+        // Handle 401 errors with retry
+        if (error.response?.status === 401 && retryCount < 2) {
+          console.log(`Retrying authentication... Attempt ${retryCount + 1}`);
+          setTimeout(() => loadAnswers(retryCount + 1), 1000 * (retryCount + 1));
+          return;
+        }
+
+        // Only show error toast if not a 401 or after max retries
+        if (error.response?.status !== 401 || retryCount >= 2) {
+          toast.error("Failed to load previous answers");
+        }
       } finally {
         setIsLoading(false);
       }
@@ -106,13 +117,13 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
   //   return <div className="text-center">Loading...</div>;
   // }
 
-  const handleAnswerChange = async (questionId: string, value: string) => {
+  const handleAnswerChange = async (questionId: string, value: string, retryCount = 0) => {
     try {
       setAnswers(prev => ({
         ...prev,
         [questionId]: value
       }));
-  
+
       await axios.put(
         `/api/courses/${courseId}/chapters/${chapter.id}/temporary-answer`,
         {
@@ -123,9 +134,20 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
 
       onAnswerSelection(true);
 
-    } catch (error) {
-      toast.error("Failed to save answer");
+    } catch (error: any) {
       console.error("Error saving answer:", error);
+
+      // Handle 401 errors with retry
+      if (error.response?.status === 401 && retryCount < 2) {
+        console.log(`Retrying save... Attempt ${retryCount + 1}`);
+        setTimeout(() => handleAnswerChange(questionId, value, retryCount + 1), 1000 * (retryCount + 1));
+        return;
+      }
+
+      // Only show error toast if not a 401 or after max retries
+      if (error.response?.status !== 401 || retryCount >= 2) {
+        toast.error("Failed to save answer");
+      }
     }
   };
   
@@ -153,7 +175,7 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
               "transition-colors duration-200"
             )}
           >
-            <img src="/icons/pdf.svg" alt="PDF" className="w-10 h-10 "/>
+            <FileText className="w-10 h-10 text-blue-600" />
             <span className="text-blue-600 text-sm">
               <u>Reading Part A: Texts A, B, C, D</u>
             </span>
@@ -266,7 +288,7 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
                     "transition-colors duration-200"
                   )}
                 >
-                  <img src="/icons/pdf.svg" alt="PDF" className="w-10 h-10 "/>
+                  <FileText className="w-10 h-10 text-blue-600" />
                   <span className="text-blue-600 text-sm">
                     <u>Reading Part A: Texts</u>
                   </span>
@@ -300,7 +322,7 @@ const ReadingAQuizCard: React.FC<ReadingAQuizCardProps> = ({
                     "transition-colors duration-200"
                   )}
                 >
-                  <img src="/icons/pdf.svg" alt="PDF" className="w-10 h-10 "/>
+                  <FileText className="w-10 h-10 text-blue-600" />
                   <span className="text-blue-600 text-sm">
                     <u>Reading Part A: Texts</u>
                   </span>
