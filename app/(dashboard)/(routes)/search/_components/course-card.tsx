@@ -81,10 +81,22 @@ export function CourseCard({ course }: Props) {
             fill
             className="object-cover"
           />
+          {/* FREE badge for unlocked courses */}
+          {!isLocked && (
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg animate-pulse">
+              FREE
+            </div>
+          )}
         </div>
       ) : (
-        <div className="aspect-video flex items-center justify-center bg-gray-200 text-gray-500">
+        <div className="relative aspect-video flex items-center justify-center bg-gray-200 text-gray-500">
           No Image
+          {/* FREE badge for unlocked courses */}
+          {!isLocked && (
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg animate-pulse">
+              FREE
+            </div>
+          )}
         </div>
       )}
 
@@ -118,7 +130,7 @@ export function CourseCard({ course }: Props) {
               Upgrade to View
             </button>
           ) : (
-            // Else show Start/Continue/Completed
+            // Else show Start/Continue/Completed with FREE indicator
             <button
               onClick={handleClick}
               disabled={buttonDisabled}
@@ -129,7 +141,7 @@ export function CourseCard({ course }: Props) {
                 buttonDisabled ? "cursor-not-allowed" : "hover:shadow-md"
               )}
             >
-              {buttonLabel}
+              {progress === 0 ? "Try Free" : buttonLabel}
             </button>
           )}
         </div>

@@ -149,9 +149,21 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         <div className="px-4 lg:px-6 xl:px-8 2xl:px-12 pb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-600">
           <div className="w-full">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 lg:p-8">
-              <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-6">
-                All Available Courses
-              </h2>
+              <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center mb-6 gap-4">
+                <h2 className="text-2xl lg:text-3xl font-bold text-gray-900">
+                  All Available Courses
+                </h2>
+
+                {/* Free Trial Info */}
+                <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm font-medium text-green-800">
+                      Free Trial: 2 courses per category
+                    </span>
+                  </div>
+                </div>
+              </div>
 
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
                 <div className="text-sm lg:text-base text-gray-600">
@@ -160,10 +172,17 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
                     {selectedProfession === 'all' ? 'all professions' : selectedProfession}
                   </span>
                 </div>
-                <div className="text-sm lg:text-base text-gray-600">
-                  <span className="font-semibold text-green-600">
-                    {courses.filter(course => !course.locked).length} courses available
-                  </span>
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-sm lg:text-base">
+                  <div className="text-gray-600">
+                    <span className="font-semibold text-green-600">
+                      {courses.filter(course => !course.locked).length} FREE courses
+                    </span>
+                  </div>
+                  <div className="text-gray-600">
+                    <span className="font-semibold text-orange-600">
+                      {courses.filter(course => course.locked).length} premium courses
+                    </span>
+                  </div>
                 </div>
               </div>
 
