@@ -15,7 +15,9 @@
     "seed:speaking": "ts-node scripts/seed-speaking.ts",
     "backup": "ts-node scripts/backup-database.ts",
     "restore-backup": "ts-node scripts/restore-database.ts",
-    "list-backups": "ts-node scripts/list-backups.ts"
+    "list-backups": "ts-node scripts/list-backups.ts",
+    "export-supabase": "ts-node scripts/export-to-supabase.ts",
+    "migrate-supabase-dev": "ts-node scripts/migrate-to-supabase-dev.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.722.0",
