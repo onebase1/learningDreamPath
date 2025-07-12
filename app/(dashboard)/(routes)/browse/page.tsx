@@ -99,49 +99,70 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   };
 
   return (
-    <div className="mx-auto p-6 max-w-7xl">
-      {/* Header */}
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">
-          OET Mock Exam
-        </h1>
-        <p className="text-lg text-gray-600 mb-6">
-          Occupational English Test practice for healthcare professionals
-        </p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
+      <div className="w-full max-w-none">
+        {/* Header */}
+        <div className="text-center py-8 px-4 bg-white/80 backdrop-blur-sm border-b border-gray-100">
+          <div className="max-w-4xl mx-auto">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-4 animate-in fade-in slide-in-from-top duration-700">
+              OET Mock Exam
+            </h1>
+            <p className="text-lg md:text-xl text-gray-600 mb-8 animate-in fade-in slide-in-from-top duration-700 delay-200">
+              Occupational English Test practice for healthcare professionals
+            </p>
 
-        {/* Stats */}
-        <StatsBanner
-          totalCourses={allCourses}
-          totalProfessions={3}
-          mockExams={true}
-        />
-      </div>
-
-      {/* Profession Selector */}
-      <ProfessionSelector 
-        selectedProfession={selectedProfession}
-        professionStats={professionStats}
-      />
-
-      {/* Search Bar */}
-      <div className="mb-6">
-        <SearchInput />
-      </div>
-
-      {/* Courses List */}
-      <div className="mt-8">
-        <h2 className="text-2xl font-semibold text-gray-900 mb-6">
-          All Available Courses
-        </h2>
-        <div className="flex justify-between items-center mb-4">
-          <div className="text-sm text-gray-500">
-            Showing {courses.length} courses for {selectedProfession === 'all' ? 'all professions' : selectedProfession}
-          </div>
-          <div className="text-sm text-gray-500">
-            {courses.filter(course => !course.locked).length} courses available
+            {/* Stats */}
+            <div className="animate-in fade-in slide-in-from-top duration-700 delay-300">
+              <StatsBanner
+                totalCourses={allCourses}
+                totalProfessions={3}
+                mockExams={true}
+              />
+            </div>
           </div>
         </div>
-        <CoursesList items={courses} />
+
+        {/* Profession Selector */}
+        <div className="py-8 px-4 animate-in fade-in slide-in-from-bottom duration-700 delay-400">
+          <ProfessionSelector
+            selectedProfession={selectedProfession}
+            professionStats={professionStats}
+          />
+        </div>
+
+        {/* Search Bar */}
+        <div className="px-4 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-500">
+          <div className="max-w-2xl mx-auto">
+            <SearchInput />
+          </div>
+        </div>
+
+        {/* Courses List */}
+        <div className="px-4 pb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-600">
+          <div className="max-w-7xl mx-auto">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 lg:p-8">
+              <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-6">
+                All Available Courses
+              </h2>
+
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
+                <div className="text-sm lg:text-base text-gray-600">
+                  Showing <span className="font-semibold text-gray-900">{courses.length} courses</span> for{' '}
+                  <span className="font-semibold text-blue-600">
+                    {selectedProfession === 'all' ? 'all professions' : selectedProfession}
+                  </span>
+                </div>
+                <div className="text-sm lg:text-base text-gray-600">
+                  <span className="font-semibold text-green-600">
+                    {courses.filter(course => !course.locked).length} courses available
+                  </span>
+                </div>
+              </div>
+
+              <CoursesList items={courses} />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

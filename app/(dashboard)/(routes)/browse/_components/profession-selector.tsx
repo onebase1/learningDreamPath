@@ -85,79 +85,106 @@ export const ProfessionSelector = ({
   };
 
   return (
-    <div className="mb-8">
-      <h2 className="text-2xl font-semibold text-gray-900 mb-6 text-center">
+    <div className="mb-8 w-full">
+      <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-6 text-center">
         Choose Your Profession
       </h2>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-        {professionData.map((profession) => {
-          const isSelected = selectedProfession === profession.id;
-          const courseCount = professionStats[profession.id as keyof typeof professionStats] || 0;
-          const Icon = profession.icon;
-          
-          return (
-            <div
-              key={profession.id}
-              onClick={() => handleProfessionSelect(profession.id)}
-              className={cn(
-                "relative p-6 rounded-lg border-2 cursor-pointer transition-all duration-200 transform hover:scale-105",
-                isSelected ? profession.selectedColor : profession.color,
-                "group"
-              )}
-            >
-              {/* Selection indicator */}
-              {isSelected && (
-                <div className="absolute -top-2 -right-2 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center">
-                  <UserCheck className="w-4 h-4 text-white" />
+
+      <div className="w-full max-w-7xl mx-auto px-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          {professionData.map((profession, index) => {
+            const isSelected = selectedProfession === profession.id;
+            const courseCount = professionStats[profession.id as keyof typeof professionStats] || 0;
+            const Icon = profession.icon;
+
+            return (
+              <div
+                key={profession.id}
+                onClick={() => handleProfessionSelect(profession.id)}
+                className={cn(
+                  "relative p-6 lg:p-8 rounded-xl border-2 cursor-pointer transition-all duration-300 ease-out transform hover:scale-105 hover:shadow-xl",
+                  "animate-in fade-in slide-in-from-bottom-4",
+                  isSelected ? profession.selectedColor : profession.color,
+                  "group min-h-[280px] flex flex-col justify-between",
+                  "hover:-translate-y-2 active:scale-95"
+                )}
+                style={{
+                  animationDelay: `${index * 100}ms`,
+                  animationFillMode: 'both'
+                }}
+              >
+                {/* Selection indicator */}
+                {isSelected && (
+                  <div className="absolute -top-3 -right-3 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center shadow-lg animate-in zoom-in duration-300">
+                    <UserCheck className="w-5 h-5 text-white" />
+                  </div>
+                )}
+
+                {/* Content container */}
+                <div className="flex flex-col h-full">
+                  {/* Icon */}
+                  <div className="flex justify-center mb-4">
+                    <div className={cn(
+                      "w-20 h-20 lg:w-24 lg:h-24 rounded-full flex items-center justify-center transition-all duration-300",
+                      isSelected ? "bg-white shadow-lg scale-110 animate-pulse-glow" : "bg-white/70 group-hover:bg-white group-hover:shadow-md",
+                      "group-hover:scale-110 group-hover:animate-float"
+                    )}>
+                      <Icon className={cn("w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300", profession.iconColor)} />
+                    </div>
+                  </div>
+
+                  {/* Title */}
+                  <h3 className="text-xl lg:text-2xl font-bold text-gray-900 text-center mb-3 transition-colors duration-300">
+                    {profession.name}
+                  </h3>
+
+                  {/* Description */}
+                  <p className="text-sm lg:text-base text-gray-600 text-center mb-4 leading-relaxed flex-grow transition-colors duration-300">
+                    {profession.description}
+                  </p>
+
+                  {/* Course count */}
+                  <div className="flex items-center justify-center gap-2 text-sm lg:text-base text-gray-500 mt-auto">
+                    <BookOpen className="w-4 h-4 lg:w-5 lg:h-5" />
+                    <span className="font-medium">{courseCount} courses</span>
+                  </div>
                 </div>
-              )}
-              
-              {/* Icon */}
-              <div className="flex justify-center mb-4">
+
+                {/* Hover effect overlay */}
+                <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300" />
+
+                {/* Animated border effect */}
                 <div className={cn(
-                  "w-16 h-16 rounded-full flex items-center justify-center",
-                  isSelected ? "bg-white shadow-md" : "bg-white/50"
-                )}>
-                  <Icon className={cn("w-8 h-8", profession.iconColor)} />
-                </div>
+                  "absolute inset-0 rounded-xl border-2 transition-all duration-300",
+                  isSelected ? "border-blue-400 shadow-lg" : "border-transparent group-hover:border-gray-300"
+                )} />
               </div>
-              
-              {/* Title */}
-              <h3 className="text-lg font-semibold text-gray-900 text-center mb-2">
-                {profession.name}
-              </h3>
-              
-              {/* Description */}
-              <p className="text-sm text-gray-600 text-center mb-4 leading-relaxed">
-                {profession.description}
-              </p>
-              
-              {/* Course count */}
-              <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-                <BookOpen className="w-4 h-4" />
-                <span>{courseCount} courses</span>
-              </div>
-              
-              {/* Hover effect */}
-              <div className="absolute inset-0 rounded-lg bg-gradient-to-t from-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-      
+
       {/* Selected profession info */}
       {selectedProfession !== "all" && (
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200 max-w-2xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Activity className="w-5 h-5 text-blue-600" />
-            <div>
-              <h4 className="font-medium text-blue-900">
-                Viewing {selectedProfession.charAt(0).toUpperCase() + selectedProfession.slice(1)} Courses
-              </h4>
-              <p className="text-sm text-blue-700">
-                Courses are tailored specifically for {selectedProfession} professionals with relevant scenarios and terminology.
-              </p>
+        <div className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <div className="max-w-4xl mx-auto px-4">
+            <div className="p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-200 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0">
+                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                    <Activity className="w-6 h-6 text-blue-600" />
+                  </div>
+                </div>
+                <div className="flex-grow">
+                  <h4 className="text-lg font-semibold text-blue-900 mb-2">
+                    Viewing {selectedProfession.charAt(0).toUpperCase() + selectedProfession.slice(1)} Courses
+                  </h4>
+                  <p className="text-blue-700 leading-relaxed">
+                    Courses are tailored specifically for {selectedProfession} professionals with relevant scenarios and terminology.
+                    You'll find content that matches your daily practice and professional requirements.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

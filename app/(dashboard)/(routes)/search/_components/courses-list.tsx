@@ -38,8 +38,8 @@ export function CoursesList({ items }: CoursesListProps) {
   const grouped = groupByCategory(items);
 
   return (
-    <div className="space-y-8">
-      {Object.entries(grouped).map(([catName, catCourses]) => {
+    <div className="space-y-10 lg:space-y-12">
+      {Object.entries(grouped).map(([catName, catCourses], categoryIndex) => {
         // Sort so unlocked come first
         catCourses.sort(
           (a, b) => Number(!!a.locked) - Number(!!b.locked)
@@ -47,11 +47,30 @@ export function CoursesList({ items }: CoursesListProps) {
         );
 
         return (
-          <div key={catName}>
-            <h2 className="text-xl font-bold mb-4">{catName}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {catCourses.map((course) => (
-                <CourseCard key={course.id} course={course} />
+          <div
+            key={catName}
+            className="animate-in fade-in slide-in-from-bottom duration-700"
+            style={{ animationDelay: `${categoryIndex * 200}ms` }}
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <h2 className="text-2xl lg:text-3xl font-bold text-gray-900">{catName}</h2>
+              <div className="flex-1 h-px bg-gradient-to-r from-gray-300 to-transparent"></div>
+              <span className="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                {catCourses.length} course{catCourses.length !== 1 ? 's' : ''}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-6">
+              {catCourses.map((course, courseIndex) => (
+                <div
+                  key={course.id}
+                  className="animate-slide-up"
+                  style={{
+                    animationDelay: `${(categoryIndex * 200) + (courseIndex * 100)}ms`,
+                    animationFillMode: 'both'
+                  }}
+                >
+                  <CourseCard course={course} />
+                </div>
               ))}
             </div>
           </div>
