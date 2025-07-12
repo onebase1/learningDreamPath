@@ -6,6 +6,7 @@ import { SearchInput } from "@/components/search-input";
 import { ProfessionSelector } from "./_components/profession-selector";
 import { StatsBanner } from "./_components/stats-banner";
 import { CoursesList } from "../search/_components/courses-list";
+import { OETCategories } from "../search/_components/oet-categories";
 
 interface BrowsePageProps {
   searchParams: {
@@ -134,6 +135,13 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         <div className="px-4 lg:px-6 xl:px-8 2xl:px-12 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-500">
           <div className="max-w-2xl mx-auto">
             <SearchInput />
+          </div>
+        </div>
+
+        {/* OET Categories Filter */}
+        <div className="px-4 lg:px-6 xl:px-8 2xl:px-12 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-550">
+          <div className="w-full">
+            <OETCategories items={categories} />
           </div>
         </div>
 

@@ -113,7 +113,7 @@ const CategoryItem = ({
       onClick={onClick}
       className={cn(
         "relative flex items-center justify-center px-6 h-20 rounded-lg border-2 border-transparent transition-all",
-        "min-w-[120px] gap-2",
+        "flex-1 gap-2",
         color,
         isSelected && activeColor,
         isSelected && "transform scale-105"
@@ -145,8 +145,8 @@ export const OETCategories = ({
       <h2 className="text-2xl font-bold text-slate-700">
         OET Exam Components
       </h2>
-      {/* Updated container with better responsiveness */}
-      <div className="flex flex-nowrap overflow-x-auto gap-4 pb-2 lg:flex-wrap lg:overflow-visible">
+      {/* Full-width flex container */}
+      <div className="flex flex-col sm:flex-row gap-4 w-full items-stretch">
         {/* All Courses button */}
         <CategoryItem
           label={allCoursesCategory.name}
@@ -156,23 +156,38 @@ export const OETCategories = ({
           activeColor={categoryConfig[allCoursesCategory.name].activeColor}
         />
         
-        {/* Existing categories plus coming soon */}
-        {[...items, { id: "speaking", name: "Speaking" }, { id: "writing", name: "Writing" }].map((item) => {
-          const config = categoryConfig[item.name];
-          if (!config) return null;
-          
-          return (
-            <CategoryItem
-              key={item.id}
-              label={item.name}
-              value={item.id}
-              icon={config.icon}
-              color={config.color}
-              activeColor={config.activeColor}
-              isComingSoon={config.isComingSoon}
-            />
-          );
-        })}
+        {/* Existing categories plus coming soon (avoid duplicates) */}
+        {(() => {
+          // Check if Speaking and Writing already exist in items
+          const existingSpeaking = items.find(item => item.name.toLowerCase() === "speaking");
+          const existingWriting = items.find(item => item.name.toLowerCase() === "writing");
+
+          // Only add Speaking/Writing if they don't already exist
+          const additionalItems = [];
+          if (!existingSpeaking) {
+            additionalItems.push({ id: "speaking", name: "Speaking" });
+          }
+          if (!existingWriting) {
+            additionalItems.push({ id: "writing", name: "Writing" });
+          }
+
+          return [...items, ...additionalItems].map((item) => {
+            const config = categoryConfig[item.name];
+            if (!config) return null;
+
+            return (
+              <CategoryItem
+                key={item.id}
+                label={item.name}
+                value={item.id}
+                icon={config.icon}
+                color={config.color}
+                activeColor={config.activeColor}
+                isComingSoon={config.isComingSoon}
+              />
+            );
+          });
+        })()}
       </div>
     </div>
   );
