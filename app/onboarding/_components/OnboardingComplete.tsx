@@ -2,11 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, CheckCircle, Loader2 } from "lucide-react";
-import { Profession, ExperienceLevel } from "./OnboardingFlow";
+import { Profession } from "./OnboardingFlow";
 
 interface OnboardingCompleteProps {
   profession: Profession;
-  experienceLevel: ExperienceLevel;
   onComplete: () => void;
   onBack: () => void;
   isLoading: boolean;
@@ -20,11 +19,7 @@ const professionDisplayNames = {
   physiotherapy: "Physiotherapy",
 };
 
-const experienceDisplayNames = {
-  beginner: "Beginner (0-2 years)",
-  intermediate: "Intermediate (2-5 years)",
-  advanced: "Advanced (5+ years)",
-};
+// OET is a single standardized level for all healthcare professionals
 
 const professionBenefits = {
   nursing: [
@@ -61,7 +56,6 @@ const professionBenefits = {
 
 export default function OnboardingComplete({
   profession,
-  experienceLevel,
   onComplete,
   onBack,
   isLoading
@@ -77,7 +71,7 @@ export default function OnboardingComplete({
           className="text-gray-600 hover:text-gray-800"
         >
           <ChevronLeft className="w-4 h-4 mr-2" />
-          Back to experience level
+          Back to profession selection
         </Button>
       </div>
 
@@ -101,16 +95,12 @@ export default function OnboardingComplete({
           Your Profile Summary
         </h2>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <div className="text-center p-4 bg-indigo-50 rounded-lg">
-            <h3 className="font-semibold text-indigo-800 mb-2">Profession</h3>
-            <p className="text-lg text-indigo-600">{professionDisplayNames[profession]}</p>
-          </div>
-          
-          <div className="text-center p-4 bg-blue-50 rounded-lg">
-            <h3 className="font-semibold text-blue-800 mb-2">Experience Level</h3>
-            <p className="text-lg text-blue-600">{experienceDisplayNames[experienceLevel]}</p>
-          </div>
+        <div className="text-center p-6 bg-indigo-50 rounded-lg mb-6">
+          <h3 className="font-semibold text-indigo-800 mb-2">Your Profession</h3>
+          <p className="text-2xl text-indigo-600 font-bold">{professionDisplayNames[profession]}</p>
+          <p className="text-sm text-indigo-500 mt-2">
+            OET preparation tailored for {professionDisplayNames[profession].toLowerCase()} professionals
+          </p>
         </div>
 
         <div className="border-t border-gray-200 pt-6">

@@ -9,7 +9,6 @@ interface OnboardingProgressProps {
 
 const stepLabels = [
   "Choose Profession",
-  "Experience Level", 
   "Complete Setup"
 ];
 

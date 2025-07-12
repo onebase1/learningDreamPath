@@ -13,29 +13,21 @@ interface OnboardingFlowProps {
 }
 
 export type Profession = "nursing" | "medicine" | "veterinary" | "pharmacy" | "physiotherapy";
-export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
-
 export default function OnboardingFlow({ userId }: OnboardingFlowProps) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedProfession, setSelectedProfession] = useState<Profession | null>(null);
-  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const totalSteps = 3;
+  const totalSteps = 2; // Simplified: Profession selection + Confirmation
 
   const handleProfessionSelect = (profession: Profession) => {
     setSelectedProfession(profession);
     setCurrentStep(2);
   };
 
-  const handleExperienceSelect = (experience: ExperienceLevel) => {
-    setSelectedExperience(experience);
-    setCurrentStep(3);
-  };
-
   const handleComplete = async () => {
-    if (!selectedProfession || !selectedExperience) return;
+    if (!selectedProfession) return;
 
     setIsLoading(true);
     try {
@@ -47,7 +39,7 @@ export default function OnboardingFlow({ userId }: OnboardingFlowProps) {
         body: JSON.stringify({
           userId,
           profession: selectedProfession,
-          experienceLevel: selectedExperience,
+          experienceLevel: "standard", // OET is single level
         }),
       });
 
@@ -82,20 +74,10 @@ export default function OnboardingFlow({ userId }: OnboardingFlowProps) {
             selectedProfession={selectedProfession}
           />
         )}
-        
+
         {currentStep === 2 && (
-          <ExperienceSelector
-            onSelect={handleExperienceSelect}
-            onBack={handleBack}
-            selectedExperience={selectedExperience}
-            profession={selectedProfession!}
-          />
-        )}
-        
-        {currentStep === 3 && (
           <OnboardingComplete
             profession={selectedProfession!}
-            experienceLevel={selectedExperience!}
             onComplete={handleComplete}
             onBack={handleBack}
             isLoading={isLoading}

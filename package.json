@@ -98,6 +98,7 @@
     "@types/react-resizable": "^3.0.8",
     "prisma": "^6.2.1",
     "ts-node": "^10.9.2",
+    "tsx": "^4.20.3",
     "typescript": "^5.7.2"
   }
 }
