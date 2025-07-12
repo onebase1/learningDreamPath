@@ -102,8 +102,8 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
       <div className="w-full max-w-none">
         {/* Header */}
-        <div className="text-center py-8 px-4 bg-white/80 backdrop-blur-sm border-b border-gray-100">
-          <div className="max-w-4xl mx-auto">
+        <div className="text-center py-8 px-4 lg:px-6 xl:px-8 2xl:px-12 bg-white/80 backdrop-blur-sm border-b border-gray-100">
+          <div className="w-full">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-4 animate-in fade-in slide-in-from-top duration-700">
               OET Mock Exam
             </h1>
@@ -131,15 +131,15 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         </div>
 
         {/* Search Bar */}
-        <div className="px-4 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-500">
+        <div className="px-4 lg:px-6 xl:px-8 2xl:px-12 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-500">
           <div className="max-w-2xl mx-auto">
             <SearchInput />
           </div>
         </div>
 
         {/* Courses List */}
-        <div className="px-4 pb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-600">
-          <div className="max-w-7xl mx-auto">
+        <div className="px-4 lg:px-6 xl:px-8 2xl:px-12 pb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-600">
+          <div className="w-full">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 lg:p-8">
               <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-6">
                 All Available Courses

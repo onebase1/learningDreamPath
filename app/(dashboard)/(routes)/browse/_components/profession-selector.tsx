@@ -90,8 +90,8 @@ export const ProfessionSelector = ({
         Choose Your Profession
       </h2>
 
-      <div className="w-full max-w-7xl mx-auto px-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="w-full px-4 lg:px-6 xl:px-8 2xl:px-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 max-w-6xl mx-auto">
           {professionData.map((profession, index) => {
             const isSelected = selectedProfession === profession.id;
             const courseCount = professionStats[profession.id as keyof typeof professionStats] || 0;
