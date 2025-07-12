@@ -91,7 +91,7 @@ export const ProfessionSelector = ({
       </h2>
 
       <div className="w-full px-4 lg:px-6 xl:px-8 2xl:px-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 max-w-6xl mx-auto">
+        <div className="flex flex-col sm:flex-row gap-4 lg:gap-6 w-full items-stretch">
           {professionData.map((profession, index) => {
             const isSelected = selectedProfession === profession.id;
             const courseCount = professionStats[profession.id as keyof typeof professionStats] || 0;
@@ -105,7 +105,7 @@ export const ProfessionSelector = ({
                   "relative p-6 lg:p-8 rounded-xl border-2 cursor-pointer transition-all duration-300 ease-out transform hover:scale-105 hover:shadow-xl",
                   "animate-in fade-in slide-in-from-bottom-4",
                   isSelected ? profession.selectedColor : profession.color,
-                  "group min-h-[280px] flex flex-col justify-between",
+                  "group min-h-[240px] sm:min-h-[280px] lg:min-h-[320px] flex flex-col justify-between flex-1",
                   "hover:-translate-y-2 active:scale-95"
                 )}
                 style={{
