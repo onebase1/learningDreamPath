@@ -1,6 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
 
 // Define protected routes
 const isProtectedRoute = createRouteMatcher([
@@ -53,41 +52,11 @@ export default clerkMiddleware(async (auth, req) => {
       return redirectToSignIn({ returnBackUrl: req.url });
     }
 
-    // Check if user has completed onboarding (except for onboarding page itself)
-    if (url.pathname !== '/onboarding') {
-      try {
-        const user = await db.user.findUnique({
-          where: { id: userId },
-          select: { onboardingCompleted: true, profession: true }
-        });
+    // Onboarding check will be handled in individual pages/layouts
+    // to avoid Edge Runtime issues with Prisma
 
-        if (!user?.onboardingCompleted || !user?.profession) {
-          return NextResponse.redirect(new URL('/onboarding', req.url));
-        }
-      } catch (error) {
-        console.error('Error checking onboarding status:', error);
-        // Continue to allow access if database check fails
-      }
-    }
-
-    if (requiresSubscription(req)) {
-      try {
-        const subscription = await db.subscription.findUnique({
-          where: { userId }
-        });
-
-        if (
-          !subscription ||
-          (subscription.status !== 'active' && subscription.status !== 'trialing') ||
-          (subscription.currentPeriodEnd && new Date(subscription.currentPeriodEnd) < new Date())
-        ) {
-          return NextResponse.redirect(new URL('/subscription', req.url));
-        }
-      } catch (error) {
-        console.error('Error checking subscription:', error);
-        return NextResponse.redirect(new URL('/error', req.url));
-      }
-    }
+    // Subscription check will be handled in individual pages/layouts
+    // to avoid Edge Runtime issues with Prisma
 
     // (Optional) Remove credit-based logic if not used any more
     // if (req.url.includes('/courses/')) { ... }
