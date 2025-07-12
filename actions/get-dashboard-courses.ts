@@ -42,12 +42,9 @@ export const getDashboardCourses = async (
   userId: string
 ): Promise<DashboardCourses> => {
   try {
-    // 1) Check subscription
+    // 1) Check subscription (allow free access for new users)
     const subscription = await db.subscription.findUnique({ where: { userId } });
-    if (!subscription) {
-      throw new Error("No active subscription");
-    }
-    const userPlan = subscription.planId.toLowerCase();
+    const userPlan = subscription?.planId?.toLowerCase() || 'free';
 
     // 2) Fetch courses where user has some progress
     //    (meaning at least one chapter has userProgress for this user).
