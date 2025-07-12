@@ -53,7 +53,7 @@ export default function ProfessionSelector({ onSelect, selectedProfession }: Pro
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto" data-testid="profession-selector">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold text-gray-900 mb-4">
           Welcome to DreamPath! 👋
@@ -75,9 +75,10 @@ export default function ProfessionSelector({ onSelect, selectedProfession }: Pro
           return (
             <div
               key={profession.id}
+              data-testid={`profession-${profession.id}`}
               className={cn(
                 "relative p-6 rounded-xl border-2 cursor-pointer transition-all duration-300 transform",
-                isDisabled 
+                isDisabled
                   ? "bg-gray-50 border-gray-200 cursor-not-allowed opacity-60"
                   : isSelected
                   ? profession.selectedColor
@@ -142,6 +143,7 @@ export default function ProfessionSelector({ onSelect, selectedProfession }: Pro
             <Button
               onClick={() => onSelect(selectedProfession)}
               size="lg"
+              data-testid="continue-profession"
               className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 text-lg font-semibold rounded-lg transition-colors duration-200"
             >
               Continue with {professions.find(p => p.id === selectedProfession)?.title}

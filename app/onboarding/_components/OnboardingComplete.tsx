@@ -125,6 +125,7 @@ export default function OnboardingComplete({
           onClick={onComplete}
           disabled={isLoading}
           size="lg"
+          data-testid="complete-onboarding"
           className="bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-4 text-lg font-semibold rounded-lg transition-colors duration-200 disabled:opacity-50"
         >
           {isLoading ? (

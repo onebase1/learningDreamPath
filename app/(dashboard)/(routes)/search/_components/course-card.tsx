@@ -66,6 +66,7 @@ export function CourseCard({ course }: Props) {
 
   return (
     <div
+      data-testid="course-card"
       className={cn(
         "relative border-4 rounded-lg overflow-hidden transition-all hover:shadow-md bg-gray-100",
         categoryColorClass // apply your dynamic category color/border
@@ -121,6 +122,7 @@ export function CourseCard({ course }: Props) {
             <button
               onClick={handleClick}
               disabled={buttonDisabled}
+              data-testid="start-course"
               className={cn(
                 "inline-flex items-center gap-1 text-sm px-4 py-2 text-white rounded",
                 buttonStyle,

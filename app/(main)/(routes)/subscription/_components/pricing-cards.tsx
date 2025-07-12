@@ -53,7 +53,7 @@ export function PricingSection() {
   ];
 
   return (
-    <section id="pricing" className="py-20 bg-gradient-to-tl from-indigo-950 to-black">
+    <section id="pricing" className="py-20 bg-gradient-to-tl from-indigo-950 to-black" data-testid="pricing-section">
       <div className="max-w-7xl mx-auto px-4">
         <h2 className="text-4xl font-bold text-white text-center mb-12">
           Simple, Transparent Pricing
@@ -102,6 +102,7 @@ export function PricingSection() {
 
                 {/* CTA Button */}
                 <Button
+                  data-testid={`upgrade-${plan.title.toLowerCase()}`}
                   className={`w-full ${
                     isHighlighted
                       ? "bg-indigo-900 text-white hover:bg-indigo-800"
