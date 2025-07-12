@@ -27,32 +27,49 @@ export default function OnboardingFlow({ userId }: OnboardingFlowProps) {
   };
 
   const handleComplete = async () => {
-    if (!selectedProfession) return;
+    if (!selectedProfession) {
+      console.error("No profession selected");
+      return;
+    }
 
     setIsLoading(true);
+    console.log("Starting onboarding completion for:", selectedProfession);
+
     try {
+      const requestBody = {
+        userId,
+        profession: selectedProfession,
+        experienceLevel: "standard", // OET is single level
+      };
+
+      console.log("Sending request:", requestBody);
+
       const response = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          userId,
-          profession: selectedProfession,
-          experienceLevel: "standard", // OET is single level
-        }),
+        body: JSON.stringify(requestBody),
       });
 
+      const responseData = await response.json();
+      console.log("API Response:", responseData);
+
       if (response.ok) {
-        // Show completion step briefly, then redirect
+        console.log("Onboarding completed successfully, redirecting to browse page");
+        toast.success("Onboarding completed! Redirecting to your courses...");
+
+        // Show completion step briefly, then redirect to profession-specific browse page
         setTimeout(() => {
-          router.push("/dashboard");
+          router.push(`/browse?profession=${selectedProfession}`);
         }, 2000);
       } else {
-        throw new Error("Failed to complete onboarding");
+        console.error("API Error:", responseData);
+        throw new Error(responseData.error || "Failed to complete onboarding");
       }
     } catch (error) {
       console.error("Onboarding error:", error);
+      toast.error("Failed to complete onboarding. Please try again.");
       setIsLoading(false);
     }
   };
