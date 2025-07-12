@@ -52,15 +52,13 @@ export const getCourses = async ({
       isPublished: true,
       ...(title ? { title: { contains: title } } : {}),
       ...(categoryId ? { categoryId } : {}),
-      // Filter by profession if specified
+      // Filter by profession if specified (use Course.targetProfession)
       ...(targetProfession && targetProfession !== 'all' ? {
-        category: {
-          OR: [
-            { profession: targetProfession },
-            { profession: "all" },
-            { profession: null }, // Legacy categories without profession set
-          ]
-        }
+        OR: [
+          { targetProfession: targetProfession },
+          { targetProfession: "all" },
+          { targetProfession: null }, // Legacy courses without profession set
+        ]
       } : {}),
     },
     include: {
