@@ -1,6 +1,6 @@
 "use client";
 
-import { 
+import {
   BarChart,
   Compass,
   Layout,
@@ -9,7 +9,8 @@ import {
   Mail,
   AlertCircle,
   User,
-  CreditCard
+  CreditCard,
+  Users
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SidebarItem } from "./sidebar-item";
@@ -26,7 +27,8 @@ const planOrder: Record<string, number> = {
 // Example teacher vs. guest routes (unchanged):
 const guestRoutes = [
   { icon: Layout, label: "Dashboard", href: "/" },
-  { icon: Compass, label: "Browse", href: "/search" },
+  { icon: Users, label: "Browse by Profession", href: "/browse" },
+  { icon: Compass, label: "Search Courses", href: "/search" },
 ];
 const teacherRoutes = [
   { icon: List, label: "Courses", href: "/teacher/courses" },

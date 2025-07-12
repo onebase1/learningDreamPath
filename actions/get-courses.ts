@@ -13,6 +13,7 @@ type GetCoursesParams = {
   userId: string;
   title?: string;
   categoryId?: string;
+  profession?: string;
 };
 
 // For plan-limiting (2 free per category, etc.)
@@ -27,32 +28,39 @@ export const getCourses = async ({
   userId,
   title,
   categoryId,
+  profession,
 }: GetCoursesParams): Promise<CourseWithProgressWithCategory[]> => {
   // 1) Check subscription OR default to 'free'
   const subscription = await db.subscription.findUnique({ where: { userId } });
   const userPlan = subscription?.planId.toLowerCase() || "free";
   const maxPerCategory = planLimits[userPlan] ?? 0;
 
-  // 2) Get user's profession for filtering
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { profession: true }
-  });
-  const userProfession = user?.profession;
+  // 2) Determine which profession to filter by
+  let targetProfession = profession;
+  if (!targetProfession) {
+    // If no profession specified, get user's profession
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { profession: true }
+    });
+    targetProfession = user?.profession;
+  }
 
-  // 3) Fetch all published courses matching the filters and user's profession
+  // 3) Fetch all published courses matching the filters and profession
   const courses = await db.course.findMany({
     where: {
       isPublished: true,
       ...(title ? { title: { contains: title } } : {}),
       ...(categoryId ? { categoryId } : {}),
-      // Filter by profession: show courses for user's profession OR courses marked as "all"
-      ...(userProfession ? {
-        OR: [
-          { targetProfession: userProfession },
-          { targetProfession: "all" },
-          { targetProfession: null }, // Legacy courses without profession set
-        ]
+      // Filter by profession if specified
+      ...(targetProfession && targetProfession !== 'all' ? {
+        category: {
+          OR: [
+            { profession: targetProfession },
+            { profession: "all" },
+            { profession: null }, // Legacy categories without profession set
+          ]
+        }
       } : {}),
     },
     include: {
@@ -65,10 +73,7 @@ export const getCourses = async ({
     orderBy: { createdAt: "asc" },
   });
 
-  // 3) Get the IDs of all these courses
-  const courseIds = courses.map((c) => c.id);
-
-  // 4) Collect all published chapter IDs from these courses (for a single userProgress query)
+  // 3) Collect all published chapter IDs from these courses (for a single userProgress query)
   //    Also build a map: courseId -> arrayOfChapterIds
   const courseChaptersMap = new Map<string, string[]>();
   for (const c of courses) {
