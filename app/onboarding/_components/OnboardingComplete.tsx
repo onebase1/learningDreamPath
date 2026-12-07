@@ -81,7 +81,7 @@ export default function OnboardingComplete({
         </div>
         
         <h1 className="text-4xl font-bold text-gray-900 mb-4">
-          Perfect! You're all set! 🎉
+          Perfect! You&apos;re all set! 🎉
         </h1>
         
         <p className="text-xl text-gray-600 mb-6">
@@ -105,7 +105,7 @@ export default function OnboardingComplete({
 
         <div className="border-t border-gray-200 pt-6">
           <h3 className="font-semibold text-gray-800 mb-4 text-center">
-            What you'll get access to:
+            What you&apos;ll get access to:
           </h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -139,7 +139,7 @@ export default function OnboardingComplete({
         </Button>
         
         <p className="text-sm text-gray-500 mt-4">
-          You'll be redirected to your profession-specific course browser
+          You&apos;ll be redirected to your profession-specific course browser
         </p>
       </div>
     </div>

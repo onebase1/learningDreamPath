@@ -68,7 +68,7 @@ export default async function LandingPage() {
               Coming Soon: Profession-Based Learning
             </h3>
             <p className="text-gray-600 mb-6">
-              We're preparing specialized courses for different healthcare professions:
+              We&apos;re preparing specialized courses for different healthcare professions:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
               <div className="p-4 bg-blue-50 rounded-lg">

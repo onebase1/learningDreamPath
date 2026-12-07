@@ -363,7 +363,7 @@ export default function TutorApplicationPage() {
                     htmlFor="acceptedTerms"
                     className="text-sm text-gray-800"
                   >
-                    I agree to the <a href="/terms" className="text-blue-600 hover:underline">Terms and Conditions</a> and understand my data will be handled according to DreamPath Learning's policies *
+                    I agree to the <a href="/legal/terms" className="text-blue-600 hover:underline">Terms and Conditions</a> and understand my data will be handled according to DreamPath Learning&apos;s policies *
                   </label>
                 </div>
                 <div className="flex items-start space-x-2">

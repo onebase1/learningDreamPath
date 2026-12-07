@@ -59,7 +59,7 @@ export default function ProfessionSelector({ onSelect, selectedProfession }: Pro
           Welcome to DreamPath! 👋
         </h1>
         <p className="text-xl text-gray-600 mb-2">
-          Let's personalize your OET preparation experience
+          Let&apos;s personalize your OET preparation experience
         </p>
         <p className="text-lg text-gray-500">
           Choose your healthcare profession to access specialized training materials
@@ -133,9 +133,9 @@ export default function ProfessionSelector({ onSelect, selectedProfession }: Pro
 
       <div className="text-center">
         <p className="text-sm text-gray-500 mb-4">
-          Don't see your profession? We're expanding our offerings. 
+          Don&apos;t see your profession? We&apos;re expanding our offerings. 
           <br />
-          Choose the closest match for now, and we'll notify you when your specific profession is available.
+          Choose the closest match for now, and we&apos;ll notify you when your specific profession is available.
         </p>
         
         {selectedProfession && (

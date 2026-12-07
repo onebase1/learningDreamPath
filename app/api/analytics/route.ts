@@ -1,12 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isTeacher } from "@/lib/teacher";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const { userId } = await auth();
-    
-    if (userId !== process.env.NEXT_PUBLIC_TEACHER_ID) {
+
+    if (!userId || !isTeacher(userId)) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
@@ -33,6 +36,7 @@ export async function GET() {
       invitedCount
     });
   } catch (error) {
+    console.error("[ANALYTICS_GET]", error);
     return new NextResponse("Internal Error", { status: 500 });
   }
 }

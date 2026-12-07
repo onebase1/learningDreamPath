@@ -1,9 +1,4 @@
-export const isTeacher = (userId?: string | null) => {
-  return userId === process.env.NEXT_PUBLIC_TEACHER_ID;
-}
-
-// export const isTeacher = (userId: string | null | undefined): boolean => {
-//   if (!userId) return false;
-//   const teacherIds = process.env.NEXT_PUBLIC_TEACHER_IDS?.split(',') || [];
-//   return teacherIds.includes(userId);
-// };
+export const isTeacher = (userId?: string | null): boolean => {
+  const teacherId = process.env.NEXT_PUBLIC_TEACHER_ID;
+  return Boolean(userId && teacherId && userId === teacherId);
+};

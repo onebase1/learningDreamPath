@@ -165,7 +165,7 @@ const CreateCourseForm = () => {
             className="w-full mt-6"
             size="lg"
           >
-            Let's Go!
+            Let&apos;s Go!
           </Button>
         </form>
       </Form>

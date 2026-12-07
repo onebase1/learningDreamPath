@@ -115,7 +115,7 @@ export default function TestimonialsPage() {
                 </div>
 
                 <p className="text-slate-500 text-lg mb-6 flex-grow">
-                  "{testimonial.content}"
+                  &ldquo;{testimonial.content}&rdquo;
                 </p>
 
                 <div className="border-t border-gray-200 pt-6">

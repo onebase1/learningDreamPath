@@ -23,6 +23,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "lib/gemini.ts", "scripts/clean-unused.js", "app/landing/_components"],
-  "exclude": ["node_modules", "tests/**/*", "playwright.config.ts"]
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "tests/**/*", "playwright.config.ts", "scripts/**/*"]
 }

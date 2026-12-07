@@ -78,16 +78,6 @@ const ChapterBody: React.FC<ChapterBodyProps> = ({
       );
     }
 
-    // Example: Listening Part B if you need
-    // if (isListening && chapter.position === 3) {
-    //   return (
-    //     <PartBQuizCard
-    //       questions={chapter.questions}
-    //       onAnswerSelection={onAnswerSelection}
-    //     />
-    //   );
-    // }
-
     if (isReadingA) {
       return (
         <ReadingAQuizCard
@@ -114,7 +104,7 @@ const ChapterBody: React.FC<ChapterBodyProps> = ({
       );
     }
 
-      // Writing Section
+    // Writing Section
     if (chapter.position === 15) {
       return (
         <WritingQuizCard
@@ -135,6 +125,8 @@ const ChapterBody: React.FC<ChapterBodyProps> = ({
           chapter={chapter}
           courseId={chapter.courseId}
           position={chapter.position}
+          onTogglePdfViewer={onTogglePdfViewer}
+          isPdfViewerOpen={isPdfViewerOpen}
           onAnswerSelection={onAnswerSelection}
         />
       );
@@ -169,7 +161,7 @@ const ChapterBody: React.FC<ChapterBodyProps> = ({
     <div className="flex-1 p-2 overflow-y-auto h-full">
       <div className="flex-1 bg-white min-h-full rounded-lg shadow-md p-6 space-y-6">
         {/* (Optional) TableCards with instructions */}
-        { (isListening || isReadingA || isReadingBC) && (
+        {(isListening || isReadingA || isReadingBC) && (
           <TableCards chapter={chapter} cardType="instructions" />
         )}
 

@@ -1,17 +1,8 @@
 import { OpenAI } from "openai";
 
-
+// Server-only OpenAI client. Never import this file from "use client" components.
 const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_KEY
-  , dangerouslyAllowBrowser: true
+  apiKey: process.env.OPENAI_API_KEY || "missing-openai-api-key",
 });
-
-console.log("API Key:", openai); // Add this line for debugging
-
-if (!openai) {
-  throw new Error('The OPENAI_API_KEY environment variable is missing or empty');
-}
-
-
 
 export default openai;

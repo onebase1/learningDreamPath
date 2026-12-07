@@ -15,8 +15,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Dreampath',
-  description: 'Learning | Platform',
+  title: 'DreamPath Learning | OET Preparation Platform',
+  description: 'Specialized OET preparation courses and AI speaking practice for healthcare professionals.',
 };
 
 export default function RootLayout({
@@ -27,16 +27,6 @@ export default function RootLayout({
   return (
     <ClerkProvider waitlistUrl="/beta">
       <html lang="en">
-        <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-          <link
-            rel="preload"
-            href="https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiA.woff2"
-            as="font"
-            type="font/woff2"
-            crossOrigin="anonymous"
-          />
-        </head>
         <body className={inter.className}>
           {process.env.NODE_ENV === 'development' && <DisplayDebug />}
           <ConfettiProvider />

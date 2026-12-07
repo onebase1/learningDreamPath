@@ -24,7 +24,7 @@ const TableCards: React.FC<TableCardsProps> = ({ chapter, cardType, description 
             <strong>Part A</strong>
             <br />
             <br />
-            <strong>In this part of the test</strong>, you'll hear two different extracts. In each extract, you'll hear health professionals talking about aspects of their work.
+            <strong>In this part of the test</strong>, you&apos;ll hear two different extracts. In each extract, you&apos;ll hear health professionals talking about aspects of their work.
             <br />
             <br />
             <strong>For questions 1-24</strong>, choose the answer (A, B or C) which fits best according to what you hear. Complete your 
@@ -100,11 +100,11 @@ const TableCards: React.FC<TableCardsProps> = ({ chapter, cardType, description 
             <strong>Part B</strong>
             <br />
             <br />
-            <strong>In this part of the test</strong>, you'll hear six different extracts. In each extract, you'll hear people talking in a different 
+            <strong>In this part of the test</strong>, you&apos;ll hear six different extracts. In each extract, you&apos;ll hear people talking in a different 
             healthcare setting. 
             <br />
             <br />
-            <strong>For questions 25-30</strong>, choose the answer (<strong>A, B</strong> or <strong>C</strong>) which fits best according to what you hear. You'll have time  
+            <strong>For questions 25-30</strong>, choose the answer (<strong>A, B</strong> or <strong>C</strong>) which fits best according to what you hear. You&apos;ll have time  
             to read each question before you listen. Complete your answers as you listen.
             <br />
             <br />
@@ -121,7 +121,7 @@ const TableCards: React.FC<TableCardsProps> = ({ chapter, cardType, description 
             <strong>Part C</strong>
             <br />
             <br />
-            In this part of the test, you'll hear two different extracts. In each extract, you'll hear health professionals talking about aspects of their work.
+            In this part of the test, you&apos;ll hear two different extracts. In each extract, you&apos;ll hear health professionals talking about aspects of their work.
             <br />
             <br />
             <strong>For questions 31-42</strong>, choose the answer (A, B or C) which fits best according to what you hear. Complete your 

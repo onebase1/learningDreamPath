@@ -22,14 +22,14 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' *.clerk.dev *.clerk.accounts.dev *.stripe.com *.uploadthing.com *.mux.com",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' *.clerk.dev *.clerk.accounts.dev clerk.dreampathlearning.com *.stripe.com *.uploadthing.com *.mux.com",
               "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
               "font-src 'self' fonts.gstatic.com",
-              "img-src 'self' data: blob: *.supabase.co *.uploadthing.com *.clerk.dev *.clerk.accounts.dev *.stripe.com *.mux.com",
-              "connect-src 'self' *.clerk.dev *.clerk.accounts.dev *.stripe.com *.supabase.co *.uploadthing.com *.mux.com *.openai.com",
-              "media-src 'self' *.mux.com *.uploadthing.com",
-              // Updated frame-src to include S3 buckets and PDF viewers
-              "frame-src 'self' *.stripe.com *.clerk.dev *.clerk.accounts.dev *.amazonaws.com *.s3.amazonaws.com *.s3.eu-north-1.amazonaws.com docs.google.com mozilla.github.io",
+              "img-src 'self' data: blob: *.supabase.co *.uploadthing.com utfs.io img.clerk.com *.clerk.dev *.clerk.accounts.dev *.stripe.com *.mux.com lh3.googleusercontent.com *.amazonaws.com",
+              "connect-src 'self' *.clerk.dev *.clerk.accounts.dev clerk.dreampathlearning.com *.stripe.com *.supabase.co *.uploadthing.com utfs.io *.mux.com *.openai.com",
+              "media-src 'self' blob: *.mux.com *.uploadthing.com utfs.io *.amazonaws.com",
+              // Updated frame-src to include S3 buckets, PDF viewers, and YouTube sample videos
+              "frame-src 'self' *.stripe.com *.clerk.dev *.clerk.accounts.dev clerk.dreampathlearning.com *.amazonaws.com *.s3.amazonaws.com *.s3.eu-north-1.amazonaws.com docs.google.com mozilla.github.io www.youtube.com youtube.com",
               "object-src 'none'",
               "base-uri 'self'"
             ].join('; ')
@@ -52,7 +52,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()'
+            value: 'camera=(), microphone=(self), geolocation=()'
           }
         ]
       }
@@ -63,6 +63,11 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "utfs.io",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "img.clerk.com",
         pathname: "/**",
       },
       {
@@ -88,7 +93,7 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "dreampatlearning.com",
+        hostname: "dreampathlearning.com",
         pathname: "/**",
       }
     ],

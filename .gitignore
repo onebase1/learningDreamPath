@@ -3,8 +3,14 @@
 /.pnp
 .pnp.js
 
-# Testing
+# Testing & Playwright artifacts
 /coverage
+/playwright-report/
+/test-results/
+
+# Database backups & exports (contain PII - NEVER commit)
+/backups/
+/supabase-exports/
 
 # Next.js
 /.next/
@@ -28,10 +34,12 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
 
 # Misc
 .DS_Store
 *.pem
+project_structure_*.txt
 
 # Vercel
 .vercel

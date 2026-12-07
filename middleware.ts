@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 // Define protected routes
 const isProtectedRoute = createRouteMatcher([
   '/',                // Protected dashboard route
+  '/admin(.*)',
   '/courses(.*)',
   '/settings(.*)',
   '/credits(.*)'
@@ -23,6 +24,7 @@ const isPublicRoute = createRouteMatcher([
   '/sign-up(.*)',
   '/beta(.*)',
   '/waitlist(.*)',
+  '/api/health',
   '/api/waitlist(.*)',
   '/api/webhook(.*)',
   '/api/onboarding(.*)',
@@ -63,8 +65,6 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   return NextResponse.next();
-}, {
-  contentSecurityPolicy: {},
 });
 
 export const config = {

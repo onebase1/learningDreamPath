@@ -5,10 +5,10 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import OpenAI from "openai";
 
-// Instantiating once at the top or in POST is fine;
-// we show how to do it top-level here:
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25MB (Whisper API limit)
+
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: process.env.OPENAI_API_KEY || "missing-openai-api-key",
 });
 
 // Helper to rename the file to .webm
@@ -16,7 +16,6 @@ async function makeWebmFile(originalFile: File) {
   const arrayBuffer = await originalFile.arrayBuffer();
   const fileBuffer = Buffer.from(arrayBuffer);
 
-  // Create a new File with the .webm extension
   const newFile = new File([fileBuffer], "audio.webm", {
     type: "audio/webm",
   });
@@ -35,13 +34,25 @@ export async function POST(
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
+    if (!process.env.OPENAI_API_KEY) {
+      return new NextResponse("OpenAI API key not configured", { status: 500 });
+    }
+
     // 1) Get file + scenario from formData
     const formData = await req.formData();
-    const audioFile = formData.get("audio") as File;
-    const scenario = formData.get("scenario") as string;
+    const audioFile = formData.get("audio") as File | null;
+    const scenario = formData.get("scenario") as string | null;
 
     if (!audioFile || !scenario) {
       return new NextResponse("Missing required fields", { status: 400 });
+    }
+
+    if (audioFile.size > MAX_AUDIO_BYTES) {
+      return new NextResponse("Audio file too large (max 25MB)", { status: 413 });
+    }
+
+    if (audioFile.type && !audioFile.type.startsWith("audio/") && audioFile.type !== "application/octet-stream") {
+      return new NextResponse("Invalid audio file type", { status: 400 });
     }
 
     // 2) Convert to .webm so Whisper recognizes it
@@ -51,21 +62,22 @@ export async function POST(
     const transcription = await openai.audio.transcriptions.create({
       file: webmFile,
       model: "whisper-1",
-      // language: "en", // optionally set if desired
     });
     const cleanTranscription = transcription.text.replace(/<[^>]*>/g, "").trim();
 
     // 4) GPT Streaming
+    const safeScenario = scenario.slice(0, 4000);
     const completion = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4o-mini",
       stream: true,
       messages: [
         {
           role: "system",
           content: `
-          You are the "Parent" in a hospital scenario.
-          Nurse said: "${cleanTranscription}"
-          Respond naturally but keep it fairly short and realistic (~50 words).
+          You are the patient/parent in an OET clinical roleplay scenario.
+          Scenario context: ${safeScenario}
+          Healthcare professional said: "${cleanTranscription}"
+          Respond naturally in character and keep it concise and realistic (~50 words).
           `,
         },
         {
@@ -85,7 +97,6 @@ export async function POST(
           for await (const part of completion) {
             const textChunk = part.choices[0]?.delta?.content || "";
             if (textChunk) {
-              // Send partial chunk to the client
               controller.enqueue(encoder.encode(textChunk));
               finalText += textChunk;
             }
@@ -112,8 +123,8 @@ export async function POST(
               },
             },
             update: {
-              answer: cleanTranscription,  // user’s speech -> text
-              feedback: finalText,         // GPT’s final text
+              answer: cleanTranscription,
+              feedback: finalText,
             },
             create: {
               userId,
@@ -126,11 +137,11 @@ export async function POST(
               feedback: finalText,
             },
           });
+
+          controller.close();
         } catch (err) {
           console.error("[SPEAKING_FEEDBACK_STREAM_ERROR]", err);
           controller.error(err);
-        } finally {
-          controller.close();
         }
       },
     });

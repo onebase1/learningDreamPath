@@ -87,7 +87,7 @@ export default function ContactPage() {
             Get in Touch
           </h1>
           <p className="text-lg text-slate-500">
-            We're here to help with any questions about our OET preparation services
+            We&apos;re here to help with any questions about our OET preparation services
           </p>
         </div>
 

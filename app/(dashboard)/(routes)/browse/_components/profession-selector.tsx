@@ -181,7 +181,7 @@ export const ProfessionSelector = ({
                   </h4>
                   <p className="text-blue-700 leading-relaxed">
                     Courses are tailored specifically for {selectedProfession} professionals with relevant scenarios and terminology.
-                    You'll find content that matches your daily practice and professional requirements.
+                    You&apos;ll find content that matches your daily practice and professional requirements.
                   </p>
                 </div>
               </div>

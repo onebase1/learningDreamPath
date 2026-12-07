@@ -1,0 +1,12 @@
+# Keep Vercel uploads lean and exclude local backups/artifacts
+backups/
+supabase-exports/
+playwright-report/
+test-results/
+tests/
+project.doc
+project_structure_*.txt
+generate-structure.bat
+.netlify/
+.env
+.env.*

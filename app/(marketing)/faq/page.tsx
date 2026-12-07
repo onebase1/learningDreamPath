@@ -129,7 +129,7 @@ export default function FAQPage() {
             Frequently Asked Questions
           </h1>
           <p className="text-lg text-blue-200">
-            Find answers to common questions about DreamPath's OET preparation platform
+            Find answers to common questions about DreamPath&apos;s OET preparation platform
           </p>
         </div>
 

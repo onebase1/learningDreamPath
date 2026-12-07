@@ -4,25 +4,18 @@ import { auth } from "@clerk/nextjs/server";
 
 export async function POST(req: Request) {
   try {
-   
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
-    // e.g. body = { courseId, rating, feedbackOptions, comments }
-
-    // Ensure userId is present
-    if (!userId) {
-      throw new Error("User ID is required");
-    }
-
+    // Always bind feedback to the authenticated Clerk userId (never trust client-supplied userId)
     await db.betaFeedback.create({
       data: {
-        userId: body.userId,
+        userId,
         courseId: body.courseId,
-        feedbackType: "experience", // or "course", up to you
+        feedbackType: "experience",
         content: JSON.stringify({
           rating: body.rating,
           options: body.feedbackOptions,

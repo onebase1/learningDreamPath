@@ -253,7 +253,7 @@ const SpeakingQuizCard: React.FC<SpeakingQuizCardProps> = ({
                     <li>Use professional terminology appropriate for nursing</li>
                     <li>Show empathy and understanding when discussing care options</li>
                     <li>Present information clearly and in a structured way</li>
-                    <li>Address all the points in the candidate card's task list</li>
+                    <li>Address all the points in the candidate card&apos;s task list</li>
                   </ul>
                 </AlertDescription>
               </Alert>
@@ -308,7 +308,7 @@ const SpeakingQuizCard: React.FC<SpeakingQuizCardProps> = ({
                     <li>Uses appropriate nursing terminology</li>
                     <li>Shows empathy while maintaining professionalism</li>
                     <li>Provides clear information about care options</li>
-                    <li>Actively listens and responds to the carer's concerns</li>
+                    <li>Actively listens and responds to the carer&apos;s concerns</li>
                   </ul>
                 </AlertDescription>
               </Alert>

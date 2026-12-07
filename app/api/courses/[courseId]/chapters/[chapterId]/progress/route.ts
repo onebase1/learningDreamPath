@@ -133,6 +133,10 @@ export async function DELETE(
           break;
       }
 
+      if (!positionRange) {
+        return new NextResponse("Invalid courseSection", { status: 400 });
+      }
+
       // Delete answers for chapters in this section
       await db.userAnswer.deleteMany({
         where: {

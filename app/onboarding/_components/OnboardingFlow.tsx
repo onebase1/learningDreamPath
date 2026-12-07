@@ -13,6 +13,7 @@ interface OnboardingFlowProps {
 }
 
 export type Profession = "nursing" | "medicine" | "veterinary" | "pharmacy" | "physiotherapy";
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 export default function OnboardingFlow({ userId }: OnboardingFlowProps) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);

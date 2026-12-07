@@ -56,7 +56,7 @@ export default function PartnersPage() {
             Partner Program
           </h1>
           <p className="text-lg text-blue-200">
-            Join DreamPath's partner network and help healthcare professionals achieve their OET goals
+            Join DreamPath&apos;s partner network and help healthcare professionals achieve their OET goals
           </p>
         </div>
 

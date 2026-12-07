@@ -1,93 +1,42 @@
-# Build an LMS Platform: Next.js 13,  React, Stripe, Mux, Prisma, Tailwind, MySQL | Full Course 2023
+# DreamPath Learning — OET LMS Platform
 
-![Copy of Copy of Copy of Copy of Fullstack Twitter Clone (9)](https://github.com/AntonioErdeljac/next13-lms-platform/assets/23248726/fa077fca-bb74-419a-84de-54ac103bb026)
+Specialized **Occupational English Test (OET)** preparation platform for healthcare professionals (Nursing, Medicine, Veterinary, Pharmacy, Physiotherapy), deployed at [dreampathlearning.com](https://dreampathlearning.com).
 
+## Features
+- **Profession-Based Onboarding & Browsing:** Tailored OET course filtering by healthcare profession.
+- **Full OET Exam Simulation:**
+  - **Listening:** Timed audio tracks with fill-in-the-blank & MCQ sections.
+  - **Reading (Part A, B & C):** Split-pane PDF viewer with timed questions and automated scoring.
+  - **Writing:** Timed clinical letter editor with word counter and email export.
+  - **Speaking:** Browser audio recording, AWS S3 / UploadThing storage, OpenAI Whisper transcription, and streaming GPT clinical roleplay feedback.
+- **Subscriptions & Checkout:** Stripe subscriptions (`FREE`, `BASIC`, `PRO`, `PREMIUM`) and course checkout.
+- **Teacher Studio & Admin:** Course/chapter management, drag-and-drop ordering, beta waitlist, and analytics.
 
-This is a repository for Build an LMS Platform: Next.js 13,  React, Stripe, Mux, Prisma, Tailwind, MySQL | Full Course 2023
-
-[VIDEO TUTORIAL](https://www.youtube.com/watch?v=Big_aFLmekI)
-
-Key Features:
-
-- Browse & Filter Courses
-- Purchase Courses using Stripe
-- Mark Chapters as Completed or Uncompleted
-- Progress Calculation of each Course
-- Student Dashboard
-- Teacher mode
-- Create new Courses
-- Create new Chapters
-- Easily reorder chapter position with drag n’ drop
-- Upload thumbnails, attachments and videos using UploadThing
-- Video processing using Mux
-- HLS Video player using Mux
-- Rich text editor for chapter description
-- Authentication using Clerk
-- ORM using Prisma
-- prisma database using Planetscale
+## Quick Start
 
 ### Prerequisites
+- Node.js `>= 20.x`
+- Supabase PostgreSQL database (`DATABASE_URL` and `DIRECT_URL`)
+- Clerk, Stripe, OpenAI, Resend, AWS S3, and UploadThing credentials in `.env`
 
-**Node version 18.x.x**
-
-### Cloning the repository
-
-```shell
-git clone https://github.com/AntonioErdeljac/next13-lms-platform.git
-```
-
-### Install packages
-
-```shell
-npm i
-```
-
-### Setup .env file
-
-
-```js
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=
-
-DATABASE_URL=
-
-UPLOADTHING_SECRET=
-UPLOADTHING_APP_ID=
-
-MUX_TOKEN_ID=
-MUX_TOKEN_SECRET=
-
-STRIPE_API_KEY=
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-STRIPE_WEBHOOK_SECRET=
-
-NEXT_PUBLIC_TEACHER_ID=
-```
-
-### Setup Prisma
-
-Add MySQL Database (I used PlanetScale)
-
-```shell
+### Install & Run
+```bash
+npm install
 npx prisma generate
-npx prisma db push
-
-```
-
-### Start the app
-
-```shell
 npm run dev
 ```
 
-## Available commands
+### Verification Commands
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+npm run test:e2e
+```
 
-Running commands with npm `npm run [command]`
-
-| command         | description                              |
-| :-------------- | :--------------------------------------- |
-| `dev`           | Starts a development instance of the app |
+## Documentation & Agent Guides
+- [`AGENTS.md`](AGENTS.md) — Architecture, rules, and commands for AI coding agents
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — Current project state and blockers
+- [`docs/HEALTH_CHECK.md`](docs/HEALTH_CHECK.md) — Full audit report and fixes applied
+- [`docs/TASKS.md`](docs/TASKS.md) — Prioritized parallel/sequential task backlog
+- [`docs/CHECKPOINTS.md`](docs/CHECKPOINTS.md) — Session checkpoint log

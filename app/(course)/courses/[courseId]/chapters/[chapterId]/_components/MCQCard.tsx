@@ -1,8 +1,8 @@
-// path: app/%28course%29/courses/%5BcourseId%5D/chapters/%5BchapterId%5D/_components/MCQCard.tsx
+// path: app/(course)/courses/[courseId]/chapters/[chapterId]/_components/MCQCard.tsx
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { FileText } from "lucide-react";
 
@@ -10,7 +10,14 @@ import { Chapter, Question } from "@prisma/client";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-
+const shuffleArray = <T,>(array: T[]): T[] => {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
 
 interface MCQCardProps {
   chapter: Chapter & {
@@ -21,17 +28,17 @@ interface MCQCardProps {
   onTogglePdfViewer: (url: string) => void;
   isPdfViewerOpen: boolean;
   onAnswerSelection: (hasAnswer: boolean) => void;
-  shouldRandomize?: boolean; // Add this prop
+  shouldRandomize?: boolean;
 }
 
-const MCQCard: React.FC<MCQCardProps> = ({ 
-  chapter, 
-  questionStartNumber, 
+const MCQCard: React.FC<MCQCardProps> = ({
+  chapter,
+  questionStartNumber,
   courseId,
   onTogglePdfViewer,
   isPdfViewerOpen,
   onAnswerSelection,
-  shouldRandomize = true // Add default value
+  shouldRandomize = true,
 }) => {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [imageLoading, setImageLoading] = useState<Record<string, boolean>>({});
@@ -58,11 +65,29 @@ const MCQCard: React.FC<MCQCardProps> = ({
     loadTemporaryAnswers();
   }, [chapter.id, courseId, onAnswerSelection]);
 
+  const optionsByQuestionId = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const question of chapter.questions) {
+      let parsedOptions: string[] = [];
+      if (Array.isArray(question.options)) {
+        parsedOptions = question.options as string[];
+      } else if (question.options) {
+        try {
+          parsedOptions = JSON.parse(question.options as string);
+        } catch {
+          parsedOptions = [];
+        }
+      }
+      map[question.id] = shouldRandomize ? shuffleArray(parsedOptions) : parsedOptions;
+    }
+    return map;
+  }, [chapter.questions, shouldRandomize]);
+
   const handleOptionSelect = async (questionId: string, option: string) => {
     try {
-      setAnswers(prev => ({
+      setAnswers((prev) => ({
         ...prev,
-        [questionId]: option
+        [questionId]: option,
       }));
 
       await axios.put(
@@ -80,16 +105,16 @@ const MCQCard: React.FC<MCQCardProps> = ({
   };
 
   const handleImageLoad = (questionId: string) => {
-    setImageLoading(prev => ({
+    setImageLoading((prev) => ({
       ...prev,
-      [questionId]: false
+      [questionId]: false,
     }));
   };
 
   const handleImageError = (questionId: string) => {
-    setImageLoading(prev => ({
+    setImageLoading((prev) => ({
       ...prev,
-      [questionId]: false
+      [questionId]: false,
     }));
     toast.error("Failed to load image");
   };
@@ -100,29 +125,10 @@ const MCQCard: React.FC<MCQCardProps> = ({
     }
   };
 
-  // Add this utility function at the top of your file
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
-
   return (
     <div className="space-y-6">
       {chapter.questions.map((question, idx) => {
-        const options = React.useMemo(() => {
-          const parsedOptions = question.options instanceof Array          
-            ? question.options
-            : question.options
-            ? JSON.parse(question.options as string)
-            : [];
-
-          return shouldRandomize ? shuffleArray(parsedOptions) : parsedOptions;
-        }, [question.id, shouldRandomize]);
-
+        const options = optionsByQuestionId[question.id] ?? [];
         const questionNumber = questionStartNumber + idx;
 
         return (
@@ -182,7 +188,7 @@ const MCQCard: React.FC<MCQCardProps> = ({
 
             {/* PDF Link Section (if available) */}
             {chapter.pdfUrl && (
-              <div 
+              <div
                 className={cn(
                   "flex items-center gap-2 p-3 rounded cursor-pointer transition-all",
                   "bg-blue-50 hover:bg-blue-100 border border-blue-200",
@@ -198,19 +204,17 @@ const MCQCard: React.FC<MCQCardProps> = ({
             )}
 
             {/* Options Section */}
-            {/* Options Section */}
-            <div className="space-y-4  mt-4">
+            <div className="space-y-4 mt-4">
               {options.map((option: string, index: number) => {
                 const optionLetter = String.fromCharCode(65 + index);
                 const isSelected = answers[question.id] === option;
 
                 return (
-                  // <div key={index} className="flex items-start space-x-2">
                   <div key={`${question.id}-${option}`} className="flex items-start space-x-2">
                     <span className="mt-3 font-bold">{optionLetter}</span>
                     <div
                       className={cn(
-                        "flex-1  border-4 border-gray-600 p-3 rounded-none cursor-pointer transition-all",
+                        "flex-1 border-4 border-gray-600 p-3 rounded-none cursor-pointer transition-all",
                         {
                           "border-orange-500 bg-orange-300": isSelected,
                           "hover:border-orange-500": !isSelected,

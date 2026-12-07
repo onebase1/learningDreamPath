@@ -43,7 +43,7 @@ export const getCourses = async ({
       where: { id: userId },
       select: { profession: true }
     });
-    targetProfession = user?.profession;
+    targetProfession = user?.profession ?? undefined;
   }
 
   // 3) Fetch all published courses matching the filters and profession

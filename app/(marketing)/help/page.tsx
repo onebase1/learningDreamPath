@@ -89,7 +89,7 @@ export default function HelpCenterPage() {
               How Can We Help?
             </h1>
             <p className="text-lg text-blue-200">
-              Everything you need to know about using DreamPath's OET preparation platform
+              Everything you need to know about using DreamPath&apos;s OET preparation platform
             </p>
           </div>
   
@@ -158,7 +158,7 @@ export default function HelpCenterPage() {
           {/* Contact Support */}
           <div className="mt-16 text-center">
             <h2 className="text-2xl font-bold text-blue-100 mb-4">
-              Can't find what you're looking for?
+              Can&apos;t find what you&apos;re looking for?
             </h2>
             <p className="text-blue-200 mb-8">
               Our support team is available 24/7 to assist you

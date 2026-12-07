@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import dynamic from "next/dynamic";
 
 // Import Quill with dynamic import to avoid SSR issues
@@ -10,27 +9,36 @@ import 'react-quill/dist/quill.snow.css';
 
 interface EditorProps {
   onChange: (value: string) => void;
+  value?: string;
   initialContent?: string;
   placeholder?: string;
 }
 
-const Editor = ({
+export const Editor = ({
   onChange,
+  value,
   initialContent = "",
   placeholder = "Start writing..."
 }: EditorProps) => {
   const [isMounted, setIsMounted] = useState(false);
-  const [content, setContent] = useState(initialContent);
+  const [content, setContent] = useState(value ?? initialContent);
 
   // Wait until component is mounted to render ReactQuill
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  // Keep controlled value in sync (e.g. react-hook-form)
+  useEffect(() => {
+    if (value !== undefined) {
+      setContent(value);
+    }
+  }, [value]);
+
   // Handle content change
-  const handleChange = (value: string) => {
-    setContent(value);
-    onChange(value);
+  const handleChange = (nextValue: string) => {
+    setContent(nextValue);
+    onChange(nextValue);
   };
 
   // Quill editor modules configuration

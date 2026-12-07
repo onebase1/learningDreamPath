@@ -34,7 +34,7 @@ export default function TermsPage() {
           <Card className="p-6 border-blue-100 shadow-sm mb-8">
             <h3 className="text-lg font-semibold text-indigo-950 mb-2">Important Notice</h3>
             <p className="text-gray-700">
-              Please read these terms carefully before using DreamPath's learning management system.
+              Please read these terms carefully before using DreamPath&apos;s learning management system.
             </p>
           </Card>
 
@@ -42,8 +42,8 @@ export default function TermsPage() {
             <section id="introduction">
               <h2 className="text-2xl font-bold text-indigo-950">1. Introduction</h2>
               <p className="text-gray-700">
-                These terms and conditions govern your use of the DreamPath learning management system ("Platform") 
-                operated by Dreampath Ltd ("we", "our", or "us"), registered in England and Wales 
+                These terms and conditions govern your use of the DreamPath learning management system (&ldquo;Platform&rdquo;) 
+                operated by Dreampath Ltd (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), registered in England and Wales 
                 (Company Number: 15237404), with registered office at 72 Newholme Estate Wingate, Durham TS28 5EN.
               </p>
 
@@ -124,7 +124,7 @@ export default function TermsPage() {
                 <ul className="list-disc pl-6 space-y-2 text-gray-700">
                   <li>Access depends on subscription status or credit balance</li>
                   <li>Some features require additional credits or payments</li>
-                  <li>We don't guarantee course availability</li>
+                  <li>We don&apos;t guarantee course availability</li>
                 </ul>
               </Card>
 
@@ -132,7 +132,7 @@ export default function TermsPage() {
                 <h3 className="text-xl font-semibold text-indigo-950 mb-3">5.2 Assessment and Certification</h3>
                 <ul className="list-disc pl-6 space-y-2 text-gray-700">
                   <li>Assessments may use AI/ML technology</li>
-                  <li>Results and feedback are provided "as is"</li>
+                  <li>Results and feedback are provided &ldquo;as is&rdquo;</li>
                   <li>Certificates are issued upon successful completion</li>
                 </ul>
               </Card>
@@ -165,8 +165,8 @@ export default function TermsPage() {
                 <h3 className="text-xl font-semibold text-indigo-950 mb-3">7.1 AI-Generated Content</h3>
                 <ul className="list-disc pl-6 space-y-2 text-gray-700">
                   <li>Parts of our service use AI technology</li>
-                  <li>AI-generated content is provided "as is"</li>
-                  <li>We don't guarantee AI output accuracy</li>
+                  <li>AI-generated content is provided &ldquo;as is&rdquo;</li>
+                  <li>We don&apos;t guarantee AI output accuracy</li>
                 </ul>
               </Card>
 
@@ -190,7 +190,7 @@ export default function TermsPage() {
                   <li>Circumvent security measures</li>
                   <li>Share account credentials</li>
                   <li>Upload malicious content</li>
-                  <li>Violate others' rights</li>
+                  <li>Violate others&apos; rights</li>
                 </ul>
               </Card>
             </section>

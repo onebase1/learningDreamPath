@@ -5,6 +5,16 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { uploadToS3 } from "@/lib/s3";
 
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25MB
+const ALLOWED_AUDIO_TYPES = new Set([
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/ogg",
+  "audio/wav",
+  "audio/x-m4a",
+]);
+
 const cacheHeaders = new Headers({
   "Cache-Control": "no-store, no-cache, must-revalidate",
   Pragma: "no-cache",
@@ -25,10 +35,25 @@ export async function PUT(
     }
 
     const formData = await req.formData();
-    const audioFile = formData.get("audio") as File;
-    
+    const audioFile = formData.get("audio") as File | null;
+
     if (!audioFile) {
       return new NextResponse("No audio file provided", {
+        status: 400,
+        headers: cacheHeaders,
+      });
+    }
+
+    if (audioFile.size > MAX_AUDIO_BYTES) {
+      return new NextResponse("Audio file too large (max 25MB)", {
+        status: 413,
+        headers: cacheHeaders,
+      });
+    }
+
+    const normalizedType = (audioFile.type || "audio/webm").split(";")[0].trim();
+    if (!ALLOWED_AUDIO_TYPES.has(normalizedType)) {
+      return new NextResponse("Unsupported audio MIME type", {
         status: 400,
         headers: cacheHeaders,
       });
@@ -39,7 +64,7 @@ export async function PUT(
     const filename = `${userId}-${Date.now()}.webm`;
 
     // Upload to S3
-    const audioUrl = await uploadToS3(buffer, filename, audioFile.type);
+    const audioUrl = await uploadToS3(buffer, filename, normalizedType);
 
     // Find or create a userAnswer record
     const progress = await db.courseProgress.findUnique({
@@ -95,7 +120,6 @@ export async function PUT(
 
 /**
  * Optional: GET route if you want to load existing user audio
- * (So you can do axios.get(...) from the client to see if user had a prior attempt.)
  */
 export async function GET(
   req: Request,

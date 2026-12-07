@@ -118,7 +118,7 @@ export default function BecomeTutorPage() {
               Ready to Start Your Teaching Journey?
             </h2>
             <p className="text-lg text-slate-500 mb-8">
-              Join our team of professional tutors and make a difference in healthcare professionals' lives
+              Join our team of professional tutors and make a difference in healthcare professionals&apos; lives
             </p>
             <Link href="/become-a-tutor/application">
               <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-6 text-lg rounded-xl">

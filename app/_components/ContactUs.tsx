@@ -25,7 +25,7 @@ export default function ContactUs() {
             <div>
               <h2 className="text-3xl font-bold mb-4">Get in Touch</h2>
               <p className="text-gray-600 mb-8">
-                Have questions about our OET preparation courses? We're here to help!
+                Have questions about our OET preparation courses? We&apos;re here to help!
               </p>
 
               <div className="space-y-6">

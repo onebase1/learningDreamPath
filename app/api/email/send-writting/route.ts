@@ -1,35 +1,49 @@
-import { auth } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import { contactRateLimit } from "@/lib/rate-limit";
+import { escapeHtml } from "@/lib/sanitize";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-export async function POST(req: Request) {
-  try {
-    const { userId } = await auth();
+export async function POST(req: NextRequest) {
+  const rateLimitResponse = contactRateLimit(req);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
 
-    if (!userId) {
+  try {
+    const user = await currentUser();
+
+    if (!user || !user.id) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { email, content, subject } = await req.json();
+    const { content, subject } = await req.json();
 
-    if (!email || !content || !subject) {
+    if (!content || !subject || typeof content !== "string" || typeof subject !== "string") {
       return new NextResponse("Missing required fields", { status: 400 });
     }
 
-    // Strip HTML tags for plain text version
-    const plainTextContent = content.replace(/<[^>]+>/g, '');
+    // Always send to the authenticated user's own Clerk email to prevent open email relay abuse
+    const recipientEmail = user.emailAddresses?.[0]?.emailAddress;
+    if (!recipientEmail) {
+      return new NextResponse("User email not found", { status: 400 });
+    }
+
+    const plainTextContent = content.replace(/<[^>]+>/g, "").slice(0, 20000);
+    const safeHtmlContent = escapeHtml(plainTextContent).replace(/\n/g, "<br />");
+    const safeSubject = subject.replace(/[\r\n]/g, " ").slice(0, 200);
 
     const data = await resend.emails.send({
-      from: 'DreamPath Learning <noreply@dreampath-platform.com>',
-      to: [email],
-      subject: subject,
+      from: 'DreamPath Learning <no-reply@dreampathlearning.com>',
+      to: [recipientEmail],
+      subject: safeSubject,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #333;">Your OET Writing Assignment</h2>
           <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            ${content}
+            ${safeHtmlContent}
           </div>
           <p style="color: #666; font-size: 14px;">
             This email was sent from DreamPath Learning Platform.

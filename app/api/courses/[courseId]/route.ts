@@ -1,13 +1,16 @@
-import Mux from "@mux/mux-node";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse, NextRequest } from "next/server";
 
 import { db } from "@/lib/db";
 
-// const { Video } = new Mux(
-//   process.env.MUX_TOKEN_ID!,
-//   process.env.MUX_TOKEN_SECRET!,
-// );
+const ALLOWED_COURSE_FIELDS = [
+  "title",
+  "description",
+  "imageUrl",
+  "price",
+  "categoryId",
+  "targetProfession",
+] as const;
 
 export async function DELETE(
   req: Request,
@@ -28,19 +31,13 @@ export async function DELETE(
         chapters: {
           include: {
             muxData: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
 
     if (!course) {
       return new NextResponse("Not found", { status: 404 });
-    }
-
-    for (const chapter of course.chapters) {
-      if (chapter.muxData?.assetId) {
-        // await Video.Assets.del(chapter.muxData.assetId);
-      }
     }
 
     const deletedCourse = await db.course.delete({
@@ -63,20 +60,29 @@ export async function PATCH(
   try {
     const { userId } = await auth();
     const { courseId } = params;
-    const values = await req.json();
+    const rawValues = await req.json();
 
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
+    const updateData: Record<string, unknown> = {};
+    for (const key of ALLOWED_COURSE_FIELDS) {
+      if (key in rawValues) {
+        updateData[key] = rawValues[key];
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return new NextResponse("No valid fields to update", { status: 400 });
+    }
+
     const course = await db.course.update({
       where: {
         id: courseId,
-        userId
+        userId,
       },
-      data: {
-        ...values,
-      }
+      data: updateData,
     });
 
     return NextResponse.json(course);

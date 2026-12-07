@@ -3,6 +3,9 @@ import { getAuth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { db } from '@/lib/db';
+import { PLANS } from '@/config/subscription';
+
+type PlanId = keyof typeof PLANS;
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,17 +13,20 @@ export async function POST(req: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    
+
     const { planId } = await req.json();
-    const plans = require('@/config/subscription').PLANS;
-    const plan = plans[planId];
-    
+    const plan = PLANS[planId as PlanId];
+
     if (!plan) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
-    
-    const baseUrl = process.env.BASE_URL || process.env.NEXTAUTH_URL;
-    
+
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+      process.env.BASE_URL ||
+      new URL(req.url).origin;
+
     // For free plan: update subscription record directly
     if (plan.price === 0) {
       await db.subscription.upsert({
@@ -28,7 +34,7 @@ export async function POST(req: NextRequest) {
         update: {
           planId: 'FREE',
           status: 'active',
-          stripeSubscriptionId: null, // Explicitly set to null for free plan
+          stripeSubscriptionId: null,
         },
         create: {
           userId,
@@ -42,7 +48,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({ url: `${baseUrl}/dashboard` });
     }
-    
+
     // Verify Stripe price ID exists
     if (!plan.stripePriceId) {
       return NextResponse.json(
@@ -51,7 +57,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // For paid plans: create a Stripe Checkout session
+    // For paid plans: create a Stripe Checkout session with subscription metadata
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       mode: 'subscription',
@@ -62,16 +68,19 @@ export async function POST(req: NextRequest) {
         },
       ],
       metadata: { userId },
+      subscription_data: {
+        metadata: { userId },
+      },
       success_url: `${baseUrl}/dashboard?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/subscription`,
     });
-    
+
     return NextResponse.json({ url: session.url });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Subscription API error:", error);
     return NextResponse.json(
-      { error: error.message },
-      { status: error.statusCode || 500 }
+      { error: "Failed to process subscription request" },
+      { status: 500 }
     );
   }
 }

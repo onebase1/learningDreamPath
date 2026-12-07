@@ -88,10 +88,10 @@ export default function ExperienceSelector({
           Great choice! 🎯
         </h1>
         <p className="text-xl text-gray-600 mb-2">
-          You've selected <span className="font-semibold text-indigo-600">{professionDisplayNames[profession]}</span>
+          You&apos;ve selected <span className="font-semibold text-indigo-600">{professionDisplayNames[profession]}</span>
         </p>
         <p className="text-lg text-gray-500">
-          Now, what's your experience level in healthcare?
+          Now, what&apos;s your experience level in healthcare?
         </p>
       </div>
 

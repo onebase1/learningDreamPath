@@ -256,7 +256,7 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
     return (
       <div className="p-6 bg-red-50 rounded-md">
         <h3 className="text-red-800 font-semibold mb-2">Error: No Writing Question Found</h3>
-        <p className="text-red-700">This chapter isn't properly configured for the writing task. Please contact support.</p>
+        <p className="text-red-700">This chapter isn&apos;t properly configured for the writing task. Please contact support.</p>
       </div>
     );
   }
