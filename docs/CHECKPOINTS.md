@@ -4,6 +4,24 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 002 — New Supabase DB Provisioned (`tiabtsfmbgaibyibxrie`), All 1,976 Records Restored & Vercel Synced
+- **Date:** 2026-12-08
+- **Agent / Task ID:** Antigravity / `T-06` (Database Migration)
+- **Branch:** `master`
+- **Summary of Changes:**
+  - Created new Supabase Pro project **`DreamPath-LMS`** (`tiabtsfmbgaibyibxrie`, `eu-west-2`, PostgreSQL 17.12) under **Agile Care Management** (`xekyxsnkpukvcawnerqk`) after legacy org `vogdbrapprhziguxhxlu` was under service restrictions.
+  - Applied full Prisma DDL (`init_dreampath_schema`) and created [scripts/import-dreampath-export.ts](scripts/import-dreampath-export.ts).
+  - Imported all **1,976 records** from `supabase-exports/supabase-export-2025-07-12T05-05-19-474Z.json`: `7` users, `9` categories, `63` courses, `238` chapters, `1,525` questions, `11` subscriptions, `106` userProgress, `17` courseProgress.
+  - Updated `DATABASE_URL` and `DIRECT_URL` in local `.env`, `.env.production.local`, and Vercel (`production`, `preview`, `development`), plus added missing `NEXT_PUBLIC_APP_URL=https://dreampathlearning.com` in Vercel `production`.
+- **Verification:**
+  - Prisma row counts verified exact match (`1,976 / 1,976`)
+  - Local `next start` smoke test `GET /api/health` → **`HTTP 200` `{"status":"ok","database":"connected"}`**
+- **Open Blockers / Next:**
+  - Confirm pushing `master` to `origin/master` and deploying to Vercel Production (`dreampathlearning.com`).
+  - Run Playwright E2E suite against the new database (`T-06` remaining step) and execute Wave 1 parallel tasks (`T-01`, `T-02`, `T-04`, `T-05`, `T-07`).
+
+---
+
 ## Checkpoint 001 — Full Health Check, Security Hardening, Build Recovery & Agent Modernization
 - **Date:** 2026-12-07
 - **Agent:** Antigravity

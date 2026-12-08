@@ -15,20 +15,16 @@
 | Local Git (`master`) | **Ahead of `origin/master`** | Original 19 July 2025 commits + today's health-check/hardening commit (PII DB dumps scrubbed from unpushed git history while kept safely on local disk under gitignored `backups/` & `supabase-exports/`) |
 | Vercel Production (`dreampathlearning.com`) | **Live (old Feb 27, 2025 build)** | Left untouched until Supabase DB is reactivated |
 | Vercel Preview | **Verified** | Deployed via CLI to prove cloud build works (`dreampath-lms-platform-5yhlf6zw4-baserabtinternetcs-projects.vercel.app`) |
-| Supabase Prod DB (`wwjtdsbniynpiciqpbng`) | **BLOCKED (Org Restricted)** | `DreamPath` (`eu-west-2`, PG 15.8) in `g.basera@yahoo.com's Org` (`free` plan). Restore rejected: *"This organization is currently under service restrictions. The project can only be restored once restrictions are lifted or organization is upgraded to paid plan."* |
-| Supabase Dev DB (`emwcwtaulvnbovodsidn`) | **INACTIVE (Paused)** | `Love Care Home App` (`eu-central-1`, PG 15.8) |
+| Supabase Prod DB (`tiabtsfmbgaibyibxrie`) | **ACTIVE & POPULATED** | New `DreamPath-LMS` (`eu-west-2`, **PG 17.12**, `Agile Care Management` Pro org). All 26 Prisma tables migrated + all **1,976 records** imported (`7` users, `9` categories, `63` courses, `238` chapters, `1,525` questions, `11` subscriptions, `106` userProgress, `17` courseProgress). Verified live via `GET /api/health` → `200 OK`. |
+| Legacy Supabase DBs (`wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn`) | **INACTIVE (Deprecated)** | Superseded by `tiabtsfmbgaibyibxrie`. |
 | Credit System Code | **In OneDrive Backup Only** | 13 files preserved in `C:\Users\gbase\OneDrive\I AM Success\dplms` (Task `T-01`) |
 
 ---
 
-## Immediate Blockers Requiring Owner Action
+## Immediate Next Actions Requiring Owner Confirmation
 
-1. **Unblock or Recreate Database:** Restoring `DreamPath` (`wwjtdsbniynpiciqpbng`) failed because `g.basera@yahoo.com's Org` (`vogdbrapprhziguxhxlu`, `free` plan) is under **Supabase service restrictions**. Either lift the restriction / upgrade that org in the Supabase Dashboard, **or** provision a fresh Postgres DB (e.g., on `Agile Care Management` Pro org `xekyxsnkpukvcawnerqk`, or Neon) and restore all **1,976 records** from the local backup `supabase-exports/supabase-export-2025-07-12T05-05-19-474Z.json`.
-2. **Vercel Env Var Cleanup:**
-   - Add `NEXT_PUBLIC_APP_URL=https://dreampathlearning.com` to **Production** (currently Preview/Dev only).
-   - Delete `NEXT_PUBLIC_OPENAI_KEY` and `NEXT_PUBLIC_GEMINI_API_KEY` from Vercel (client exposure removed in code) and **rotate those API keys**.
-   - Add `OPENAI_API_KEY` to local `.env` if testing Whisper locally (currently only in `.env.production.local`).
-3. **Git Push / Production Deploy Decision:** Once Supabase is restored (or if you want to push the static landing + security fixes first), push `master` to `origin/master` and promote to Vercel Production.
+1. **Push `master` to GitHub & Deploy to Vercel Production (`dreampathlearning.com`):** Local `master` is 22 commits ahead of `origin/master` (clean, PII dumps scrubbed, `npm run build` green, Vercel `DATABASE_URL` / `DIRECT_URL` / `NEXT_PUBLIC_APP_URL` already updated to `tiabtsfmbgaibyibxrie`). Ready to push and promote to Production on confirmation.
+2. **Post-Deploy Key Rotation (Vercel):** Once Production is updated to the new build (which no longer uses `NEXT_PUBLIC_OPENAI_KEY`), delete `NEXT_PUBLIC_OPENAI_KEY` and `NEXT_PUBLIC_GEMINI_API_KEY` from Vercel and **rotate both API keys**. Add `OPENAI_API_KEY` to local `.env` if testing Whisper locally.
 
 ---
 

@@ -66,15 +66,15 @@ Tasks are organized into **Parallel Waves** with explicit file ownership so mult
 
 ## Wave 2 — Database Reactivation & End-to-End Verification (Depends on Owner DB Activation)
 
-### `[!]` T-06 — Reactivate Supabase DB, Verify Schema/Migrations, and Run E2E Suite
-- **Priority:** Critical (Blocked on owner approval to unpause Supabase project `wwjtdsbniynpiciqpbng`)
-- **Scope:**
-  1. Restore Supabase `DreamPath` (`wwjtdsbniynpiciqpbng`, `eu-west-2`) and verify row counts against local July 2025 backup (`backups/database-backup-2025-07-12T04-57-58-984Z.json`).
-  2. Run `npx prisma migrate status` and resolve any schema drift (confirm `User.profession`, `Course.targetProfession`, `Category.profession` columns exist in prod DB).
-  3. Test `GET /api/health` → expect `200 { status: "ok", database: "connected" }`.
-  4. Review upgrading Supabase Postgres 15 → 17 (matches newer active projects in the org).
-  5. Run Playwright E2E suite (`npm run test:e2e`) and fix any failing specs.
-  6. Optionally drop unused `Account` and `Session` NextAuth tables after `T-04` completes.
+### `[~]` T-06 — Database Verification & Playwright E2E Suite
+- **Priority:** High (DB migration DONE — E2E verification remaining)
+- **Completed:**
+  - [x] Provisioned `DreamPath-LMS` (`tiabtsfmbgaibyibxrie`, `eu-west-2`, **PostgreSQL 17.12**) under `Agile Care Management` Pro org.
+  - [x] Applied Prisma schema & imported all **1,976 records** (`63` courses, `238` chapters, `1,525` questions, `9` categories, `7` users, `11` subscriptions, `106` userProgress, `17` courseProgress).
+  - [x] Verified `GET /api/health` → `200 { status: "ok", database: "connected" }` and synced `DATABASE_URL`, `DIRECT_URL`, and `NEXT_PUBLIC_APP_URL` to Vercel.
+- **Remaining:**
+  - [ ] Run Playwright E2E suite (`npm run test:e2e`) against the live DB and fix any failing specs.
+  - [ ] Optionally drop unused `Account` and `Session` NextAuth tables after `T-04` completes.
 
 ---
 
