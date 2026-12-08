@@ -4,6 +4,26 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 004 — Wave 1 Complete (`T-01`, `T-02`, `T-04`, `T-05`, `T-07`) & Owner Todo Saved
+- **Date:** 2026-12-08
+- **Agent / Task IDs:** Antigravity + 5 parallel `wave-worker` subagents / `T-01`, `T-02`, `T-04`, `T-05`, `T-07`
+- **Branch:** `master`
+- **Summary of Changes:**
+  - Created [`docs/OWNER_TODO.md`](OWNER_TODO.md) and linked it from `AGENTS.md` and `docs/HANDOFF.md` so future sessions automatically remind the owner about pending manual actions (key rotation, Vercel `main` → `master` branch, Stripe Price IDs, optional Upstash Redis).
+  - **`T-01` (Credit System):** Ported & hardened all 13 credit system files from `OneDrive\I AM Success\dplms` (`lib/credit-service.ts`, `/api/credits/{balance,check,purchase,use}`, `/credits`, `/credits/history`, `/courses/[courseId]/unlock`, `CreditBalance`) with atomic `db.$transaction` credit deductions, server-side package allowlist, and `/credits` sidebar link.
+  - **`T-02` (Stripe Billing):** Moved placeholder Price IDs to `STRIPE_PRICE_{BASIC,PRO,PREMIUM}`, added Stripe cancellation on downgrade to `FREE`, added `POST /api/subscription/portal`, re-enabled duplicate course purchase guard + price validation, and added idempotent credit & course fulfillment in `app/api/webhook/route.ts`.
+  - **`T-04` (Dead Code & Package Cleanup):** Deleted 12 dead legacy files (`next-auth` components, `lib/gemini.ts`, `lib/gpt.ts`, `netlify.toml`, `project.doc`, `project_structure_*.txt`, root `course-enroll-button.tsx`) and 5 empty directories; reconciled `lib/env-validation.ts`; uninstalled `next-auth`, `@next-auth/prisma-adapter`, `@google/generative-ai`, and `@netlify/plugin-nextjs`.
+  - **`T-05` (Bug Fixes & Branding):** Fixed `analytics-dashboard.tsx` crash, British/American spelling check in `finish/route.ts`, removed `feedbackfin`/`rowy-hooks` test script from `finish/page.tsx`, removed broken `admin/waitlist/[waitlist]/invite/route.ts`, fixed `publish/route.ts` 400 status, hardened `user-info/route.ts`, fixed invalid `"use state"` in `interview/page.tsx`, and unified support emails to `support@dreampathlearning.com`.
+  - **`T-07` (Distributed Rate Limiting):** Upgraded `lib/rate-limit.ts` with Upstash Redis REST pipeline + automatic in-memory fallback and wired `aiRateLimit` / `betaAccessRateLimit` into `speaking-feedback`, `roleplay-stream`, `tts`, `interview`, and `beta-access`.
+- **Verification:**
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors)
+  - `npm run build`: PASS (`BUILD_EXIT=0`)
+  - Deployed & verified live on `https://dreampathlearning.com`
+- **Next Wave:** Wave 3 (`T-03` — major Next.js 15/16 + React 19 + Prisma 7 + ESLint 9 + Zod 4 + `react-quill` replacement).
+
+---
+
 ## Checkpoint 003 — GitHub Push, Vercel Production Live (`dreampathlearning.com`) & Full Functional Verification
 - **Date:** 2026-12-08
 - **Agent / Task ID:** Antigravity / `T-06` (Complete)

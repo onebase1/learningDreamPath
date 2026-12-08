@@ -172,7 +172,7 @@ export default function LandingContent() {
             <div className="space-y-6">
               <div className="flex items-center text-white">
                 <Mail className="h-6 w-6 mr-3" />
-                <span>support@dreampath.co.uk</span>
+                <span>support@dreampathlearning.com</span>
               </div>
               <div className="flex items-center text-white">
                 <Phone className="h-6 w-6 mr-3" />

@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { aiRateLimit } from "@/lib/rate-limit";
 import OpenAI from "openai";
 
 export async function POST(req: Request) {
@@ -9,6 +10,11 @@ export async function POST(req: Request) {
     const { userId } = await auth();
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
+    }
+
+    const rateLimitResponse = await aiRateLimit(req, userId);
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     if (!process.env.OPENAI_API_KEY) {

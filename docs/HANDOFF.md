@@ -17,15 +17,14 @@
 | Vercel Git Branch Note | **Action Recommended** | GitHub default branch is `master`, while Vercel auto-deployed `master` pushes as `Preview`. Change Vercel Project Settings → Git → Production Branch to `master` so future pushes auto-deploy to Production. |
 | Supabase Prod DB (`tiabtsfmbgaibyibxrie`) | **ACTIVE & POPULATED** | New `DreamPath-LMS` (`eu-west-2`, **PG 17.12**, `Agile Care Management` Pro org). All 26 Prisma tables migrated + all **1,976 records** imported (`7` users, `9` categories, `63` courses, `238` chapters, `1,525` questions, `11` subscriptions, `106` userProgress, `17` courseProgress). Verified live via `GET /api/health` → `200 OK`. |
 | Legacy Supabase DBs (`wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn`) | **INACTIVE (Deprecated)** | Superseded by `tiabtsfmbgaibyibxrie`. |
-| Credit System Code | **In OneDrive Backup Only** | 13 files preserved in `C:\Users\gbase\OneDrive\I AM Success\dplms` (Task `T-01`) |
+| Credit System Code | **PORTED & LIVE (`T-01`)** | All 13 files ported & hardened with atomic `db.$transaction` deductions, `/credits` sidebar link, and Stripe webhook fulfillment (`T-02`). |
+| Wave 1 & Wave 2 Backlog | **ALL DONE** | `T-01`, `T-02`, `T-04`, `T-05`, `T-06`, `T-07` completed; only Wave 3 (`T-03`: Next 15/16 + React 19 + Prisma 7 breaking upgrade) remains. |
 
 ---
 
-## Immediate Next Actions
+## Owner Action Items (Tracked Persistently)
 
-1. **Rotate Previously Exposed Keys:** Rotate the OpenAI and Gemini keys that were previously stored in `NEXT_PUBLIC_OPENAI_KEY` / `NEXT_PUBLIC_GEMINI_API_KEY` (already removed from Vercel and codebase).
-2. **Optional Vercel Setting:** In Vercel Dashboard → `dreampath-lms-platform` → Settings → Git, set **Production Branch** to `master` (and upgrade local CLI via `npm i -g vercel@latest`).
-3. **Start Wave 1 Parallel Tasks** in [`docs/TASKS.md`](TASKS.md) (`T-01` Credit System port, `T-02` Stripe live Price IDs & Billing Portal, `T-04` dead `next-auth` cleanup, `T-05` medium/low bugs & domain unification, `T-07` Upstash Redis rate limiting).
+See **[`docs/OWNER_TODO.md`](OWNER_TODO.md)** — always check for unchecked `[ ]` items and remind the owner when appropriate (currently pending: API key rotation, Vercel Production Branch `main` → `master`, real Stripe Price IDs, optional Upstash Redis).
 
 ---
 

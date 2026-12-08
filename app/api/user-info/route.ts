@@ -1,14 +1,20 @@
 // File: app/api/user-info/route.ts
-import { getAuth } from '@clerk/nextjs/server';
-import { NextResponse, NextRequest } from 'next/server';
+import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
-  // Pass the current request to getAuth
-  const { userId } = getAuth(req);
+export const dynamic = "force-dynamic";
 
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function GET() {
+  try {
+    const { userId } = await auth();
+
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    return NextResponse.json({ userId });
+  } catch (error) {
+    console.error("[USER_INFO_GET]", error);
+    return NextResponse.json({ error: "Internal Error" }, { status: 500 });
   }
-
-  return NextResponse.json({ userId });
 }

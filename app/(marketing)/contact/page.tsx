@@ -104,7 +104,7 @@ export default function ContactPage() {
                   <Mail className="h-6 w-6 text-blue-600 mr-3" />
                   <div>
                     <p className="text-gray-800 font-medium">Email</p>
-                    <p className="text-slate-500">support@dreampath.co.uk</p>
+                    <p className="text-slate-500">support@dreampathlearning.com</p>
                   </div>
                 </div>
 

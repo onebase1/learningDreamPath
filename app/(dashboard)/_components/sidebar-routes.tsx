@@ -8,8 +8,8 @@ import {
   HelpCircle,
   Mail,
   AlertCircle,
-  User,
   CreditCard,
+  Coins,
   Users
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -24,11 +24,11 @@ const planOrder: Record<string, number> = {
   premium: 4,
 };
 
-// Example teacher vs. guest routes (unchanged):
 const guestRoutes = [
   { icon: Layout, label: "Dashboard", href: "/" },
   { icon: Users, label: "Browse by Profession", href: "/browse" },
   { icon: Compass, label: "Search Courses", href: "/search" },
+  { icon: Coins, label: "Credits", href: "/credits" },
 ];
 const teacherRoutes = [
   { icon: List, label: "Courses", href: "/teacher/courses" },
@@ -47,9 +47,9 @@ export const SidebarRoutes = () => {
   const isTeacherPage = pathname?.includes("/teacher");
   const routes = isTeacherPage ? teacherRoutes : guestRoutes;
 
-  const [userPlan, setUserPlan] = useState<string>("free"); // default
+  const [userPlan, setUserPlan] = useState<string>("free");
 
-  // Fetch plan in client side
+  // Fetch plan on client side
   useEffect(() => {
     if (!userId) {
       setUserPlan("free");
@@ -59,7 +59,7 @@ export const SidebarRoutes = () => {
       try {
         const res = await fetch("/api/user-subscription");
         if (!res.ok) throw new Error("Failed to fetch subscription");
-        const data = await res.json(); // { planId: "free" | "basic" | ... }
+        const data = await res.json();
         setUserPlan(data.planId?.toLowerCase() || "free");
       } catch {
         setUserPlan("free");
@@ -67,7 +67,6 @@ export const SidebarRoutes = () => {
     })();
   }, [userId]);
 
-  // Check if user is below premium
   const needsUpgrade = planOrder[userPlan] < planOrder["premium"];
 
   return (
@@ -86,7 +85,6 @@ export const SidebarRoutes = () => {
         </div>
       </div>
 
-      {/* Example: Add Upgrade link if user < premium */}
       {needsUpgrade && (
         <div className="border-t">
           <div className="px-4 py-2">

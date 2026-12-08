@@ -1,4 +1,3 @@
-"use state"
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import AddNewInterviewCard from './_components/addNewInterviewCard';

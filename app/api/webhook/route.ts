@@ -1,9 +1,36 @@
 // app/api/webhook/route.ts
 import Stripe from "stripe";
+import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
+import { PLANS } from "@/config/subscription";
+
+function resolvePlanId(subscription: Stripe.Subscription): string {
+  if (subscription.status === "canceled") {
+    return "FREE";
+  }
+
+  const priceId = subscription.items.data[0]?.price?.id;
+  if (priceId) {
+    for (const [key, plan] of Object.entries(PLANS)) {
+      if (plan.stripePriceId && plan.stripePriceId === priceId) {
+        return key;
+      }
+    }
+  }
+
+  const metadataPlanId = subscription.metadata?.planId;
+  if (
+    metadataPlanId &&
+    Object.prototype.hasOwnProperty.call(PLANS, metadataPlanId)
+  ) {
+    return metadataPlanId;
+  }
+
+  return priceId ?? "FREE";
+}
 
 export async function POST(req: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -32,10 +59,143 @@ export async function POST(req: Request) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+
+        if (session.payment_status === "unpaid") {
+          break;
+        }
+
         const userId = session.metadata?.userId;
         const courseId = session.metadata?.courseId;
 
-        if (session.mode === "payment" && userId && courseId) {
+        // Keep StripeCustomer mapping in sync for billing portal access
+        if (userId && typeof session.customer === "string") {
+          const existingCustomer = await db.stripeCustomer.findUnique({
+            where: { userId },
+            select: { id: true },
+          });
+
+          if (!existingCustomer) {
+            await db.stripeCustomer
+              .create({
+                data: {
+                  userId,
+                  stripeCustomerId: session.customer,
+                },
+              })
+              .catch((err) => {
+                if (
+                  !(
+                    err instanceof Prisma.PrismaClientKnownRequestError &&
+                    err.code === "P2002"
+                  )
+                ) {
+                  console.error("Failed to sync StripeCustomer:", err);
+                }
+              });
+          }
+        }
+
+        const isCreditPurchase =
+          session.metadata?.type === "credit_purchase" ||
+          (session.mode === "payment" &&
+            !courseId &&
+            Boolean(session.metadata?.packageId) &&
+            Boolean(
+              session.metadata?.creditsAmount ?? session.metadata?.credits
+            ));
+
+        if (isCreditPurchase) {
+          const rawCredits =
+            session.metadata?.creditsAmount ?? session.metadata?.credits;
+          const creditsAmount = rawCredits
+            ? Number.parseInt(rawCredits, 10)
+            : Number.NaN;
+
+          if (
+            !userId ||
+            !Number.isInteger(creditsAmount) ||
+            creditsAmount <= 0
+          ) {
+            console.error("Invalid credit purchase webhook metadata", {
+              sessionId: session.id,
+              hasUserId: Boolean(userId),
+              rawCredits,
+            });
+            break;
+          }
+
+          const packageId = session.metadata?.packageId || "custom";
+          const metadataAmount = session.metadata?.amountPaid
+            ? Number(session.metadata.amountPaid)
+            : Number.NaN;
+          const amountPaid =
+            typeof session.amount_total === "number"
+              ? session.amount_total / 100
+              : Number.isFinite(metadataAmount) && metadataAmount >= 0
+                ? metadataAmount
+                : 0;
+
+          try {
+            await db.$transaction(async (tx) => {
+              // Idempotency guard keyed on unique Stripe Checkout Session ID
+              const existingPurchase = await tx.creditPurchase.findUnique({
+                where: { id: session.id },
+                select: { id: true },
+              });
+
+              if (existingPurchase) {
+                return;
+              }
+
+              await tx.creditPurchase.create({
+                data: {
+                  id: session.id,
+                  userId,
+                  packageId,
+                  creditsAmount,
+                  amountPaid,
+                },
+              });
+
+              const existingUser = await tx.user.findUnique({
+                where: { id: userId },
+                select: { id: true, credits: true },
+              });
+
+              if (!existingUser) {
+                await tx.user.create({
+                  data: {
+                    id: userId,
+                    credits: creditsAmount,
+                  },
+                });
+              } else if (existingUser.credits === null) {
+                await tx.user.update({
+                  where: { id: userId },
+                  data: { credits: creditsAmount },
+                });
+              } else {
+                await tx.user.update({
+                  where: { id: userId },
+                  data: {
+                    credits: {
+                      increment: creditsAmount,
+                    },
+                  },
+                });
+              }
+            });
+          } catch (err) {
+            if (
+              err instanceof Prisma.PrismaClientKnownRequestError &&
+              err.code === "P2002"
+            ) {
+              // Duplicate webhook delivery already fulfilled this session
+              break;
+            }
+            throw err;
+          }
+        } else if (session.mode === "payment" && userId && courseId) {
           await db.purchase.upsert({
             where: {
               userId_courseId: {
@@ -57,31 +217,40 @@ export async function POST(req: Request) {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
+        const isDeleted =
+          event.type === "customer.subscription.deleted" ||
+          subscription.status === "canceled";
         const userId = subscription.metadata?.userId;
-        const planId = subscription.items.data[0]?.price?.id ?? "FREE";
+        const planId = isDeleted ? "FREE" : resolvePlanId(subscription);
         const periodStart = new Date(subscription.current_period_start * 1000);
-        const periodEnd = new Date(subscription.current_period_end * 1000);
+        const periodEnd = isDeleted
+          ? null
+          : new Date(subscription.current_period_end * 1000);
+        const stripeSubscriptionId = isDeleted ? null : subscription.id;
+        const cancelAtPeriodEnd = isDeleted
+          ? false
+          : subscription.cancel_at_period_end;
 
         if (userId) {
-          // Upsert by unique userId so it cleanly upgrades the default FREE row
+          // Upsert by unique userId so it cleanly upgrades or resets the subscription row
           await db.subscription.upsert({
             where: { userId },
             update: {
-              stripeSubscriptionId: subscription.id,
+              stripeSubscriptionId,
               status: subscription.status,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
-              cancelAtPeriodEnd: subscription.cancel_at_period_end,
+              cancelAtPeriodEnd,
             },
             create: {
               userId,
-              stripeSubscriptionId: subscription.id,
+              stripeSubscriptionId,
               status: subscription.status,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
-              cancelAtPeriodEnd: subscription.cancel_at_period_end,
+              cancelAtPeriodEnd,
             },
           });
         } else {
@@ -89,11 +258,12 @@ export async function POST(req: Request) {
           await db.subscription.updateMany({
             where: { stripeSubscriptionId: subscription.id },
             data: {
+              stripeSubscriptionId,
               status: subscription.status,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
-              cancelAtPeriodEnd: subscription.cancel_at_period_end,
+              cancelAtPeriodEnd,
             },
           });
         }

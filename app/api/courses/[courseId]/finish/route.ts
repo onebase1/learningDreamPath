@@ -25,14 +25,31 @@ const compareFillBlankAnswer = (userAnswer: string, correctAnswer: string): bool
 
   if (normalizedUser === normalizedCorrect) return true;
 
-  // Check for common spelling variations
+  // Check for common spelling variations (British <-> American)
   for (const [british, american] of Object.entries(commonVariations)) {
-    american.forEach(variation => {
+    const matchesVariation = american.some((variation) => {
       if (normalizedCorrect.includes(british)) {
-        const alternativeAnswer = normalizedCorrect.replace(british, variation);
-        if (normalizedUser === alternativeAnswer) return true;
+        if (
+          normalizedUser === normalizedCorrect.replace(british, variation) ||
+          normalizedUser === normalizedCorrect.split(british).join(variation)
+        ) {
+          return true;
+        }
       }
+      if (normalizedCorrect.includes(variation)) {
+        if (
+          normalizedUser === normalizedCorrect.replace(variation, british) ||
+          normalizedUser === normalizedCorrect.split(variation).join(british)
+        ) {
+          return true;
+        }
+      }
+      return false;
     });
+
+    if (matchesVariation) {
+      return true;
+    }
   }
 
   // Calculate Levenshtein distance for minor typos

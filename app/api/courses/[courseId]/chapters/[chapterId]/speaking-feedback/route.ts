@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { aiRateLimit } from "@/lib/rate-limit";
 import OpenAI from "openai";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25MB (Whisper API limit)
@@ -32,6 +33,11 @@ export async function POST(
     const { userId } = await auth();
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
+    }
+
+    const rateLimitResponse = await aiRateLimit(req, userId);
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     if (!process.env.OPENAI_API_KEY) {

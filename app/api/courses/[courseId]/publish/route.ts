@@ -35,7 +35,7 @@ export async function PATCH(
     const hasPublishedChapter = course.chapters.some((chapter) => chapter.isPublished);
 
     if (!course.title || !course.description || !course.imageUrl || !course.categoryId || !hasPublishedChapter) {
-      return new NextResponse("Missing required fields", { status: 401 });
+      return new NextResponse("Missing required fields", { status: 400 });
     }
 
     const publishedCourse = await db.course.update({

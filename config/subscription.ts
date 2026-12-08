@@ -8,7 +8,7 @@ export const PLANS = {
       "Email support",
       "24-hour access to reading & listening materials",
     ],
-    stripePriceId: null
+    stripePriceId: null as string | null,
   },
   BASIC: {
     name: "Basic Plan",
@@ -18,7 +18,7 @@ export const PLANS = {
       "Priority email support",
       "24-hour access to all categories except writing",
     ],
-    stripePriceId: "price_BASIC_XYZ"
+    stripePriceId: process.env.STRIPE_PRICE_BASIC || null,
   },
   PRO: {
     name: "Pro Plan",
@@ -28,7 +28,7 @@ export const PLANS = {
       "Full analytics & answers provided",
       "24-hour access to all categories",
     ],
-    stripePriceId: "price_PRO_XYZ"
+    stripePriceId: process.env.STRIPE_PRICE_PRO || null,
   },
   PREMIUM: {
     name: "Premium Plan",
@@ -37,8 +37,10 @@ export const PLANS = {
       "Unlimited courses",
       "Dedicated support line",
       "All new updates included",
-      "24-hour access to everything, including speaking/writing feedback"
+      "24-hour access to everything, including speaking/writing feedback",
     ],
-    stripePriceId: "price_PREMIUM_XYZ"
+    stripePriceId: process.env.STRIPE_PRICE_PREMIUM || null,
   },
 };
+
+export type PlanId = keyof typeof PLANS;

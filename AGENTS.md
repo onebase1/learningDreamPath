@@ -1,6 +1,6 @@
 # AGENTS.md — DreamPath Learning LMS (`dreampath-lms-platform`)
 
-This file is the canonical guide for AI coding agents working on the DreamPath Learning repository. Read this file and [`docs/HANDOFF.md`](docs/HANDOFF.md) before making any changes.
+This file is the canonical guide for AI coding agents working on the DreamPath Learning repository. Read this file, [`docs/HANDOFF.md`](docs/HANDOFF.md), and [`docs/OWNER_TODO.md`](docs/OWNER_TODO.md) before making any changes. If any items in `docs/OWNER_TODO.md` remain unchecked (`[ ]`), remind the owner at an appropriate point in the session.
 
 ---
 
