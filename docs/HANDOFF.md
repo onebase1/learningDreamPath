@@ -12,19 +12,20 @@
 | Area | Status | Details |
 |---|---|---|
 | Local Build (`npm run build`) | **PASSING** | Next.js 14.2.35, Prisma 6.19.3, 0 TS errors, 0 ESLint errors |
-| Local Git (`master`) | **Ahead of `origin/master`** | Original 19 July 2025 commits + today's health-check/hardening commit (PII DB dumps scrubbed from unpushed git history while kept safely on local disk under gitignored `backups/` & `supabase-exports/`) |
-| Vercel Production (`dreampathlearning.com`) | **Live (old Feb 27, 2025 build)** | Left untouched until Supabase DB is reactivated |
-| Vercel Preview | **Verified** | Deployed via CLI to prove cloud build works (`dreampath-lms-platform-5yhlf6zw4-baserabtinternetcs-projects.vercel.app`) |
+| Local Git (`master`) | **Synced with `origin/master`** | All July 2025 + health-check + DB migration commits pushed cleanly (PII DB dumps scrubbed from git history; local backups intact under gitignored `backups/` & `supabase-exports/`) |
+| Vercel Production (`dreampathlearning.com`) | **LIVE & VERIFIED (`dpl_69XVVppKCCapiYkxWsPU5y2BxtNw`)** | `GET /api/health` → `200 OK` (`database: "connected"`), 16/16 endpoint & security checks passed, 9/9 Playwright E2E tests passed live. Exposed `NEXT_PUBLIC_OPENAI_KEY` & `NEXT_PUBLIC_GEMINI_API_KEY` removed from Vercel. |
+| Vercel Git Branch Note | **Action Recommended** | GitHub default branch is `master`, while Vercel auto-deployed `master` pushes as `Preview`. Change Vercel Project Settings → Git → Production Branch to `master` so future pushes auto-deploy to Production. |
 | Supabase Prod DB (`tiabtsfmbgaibyibxrie`) | **ACTIVE & POPULATED** | New `DreamPath-LMS` (`eu-west-2`, **PG 17.12**, `Agile Care Management` Pro org). All 26 Prisma tables migrated + all **1,976 records** imported (`7` users, `9` categories, `63` courses, `238` chapters, `1,525` questions, `11` subscriptions, `106` userProgress, `17` courseProgress). Verified live via `GET /api/health` → `200 OK`. |
 | Legacy Supabase DBs (`wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn`) | **INACTIVE (Deprecated)** | Superseded by `tiabtsfmbgaibyibxrie`. |
 | Credit System Code | **In OneDrive Backup Only** | 13 files preserved in `C:\Users\gbase\OneDrive\I AM Success\dplms` (Task `T-01`) |
 
 ---
 
-## Immediate Next Actions Requiring Owner Confirmation
+## Immediate Next Actions
 
-1. **Push `master` to GitHub & Deploy to Vercel Production (`dreampathlearning.com`):** Local `master` is 22 commits ahead of `origin/master` (clean, PII dumps scrubbed, `npm run build` green, Vercel `DATABASE_URL` / `DIRECT_URL` / `NEXT_PUBLIC_APP_URL` already updated to `tiabtsfmbgaibyibxrie`). Ready to push and promote to Production on confirmation.
-2. **Post-Deploy Key Rotation (Vercel):** Once Production is updated to the new build (which no longer uses `NEXT_PUBLIC_OPENAI_KEY`), delete `NEXT_PUBLIC_OPENAI_KEY` and `NEXT_PUBLIC_GEMINI_API_KEY` from Vercel and **rotate both API keys**. Add `OPENAI_API_KEY` to local `.env` if testing Whisper locally.
+1. **Rotate Previously Exposed Keys:** Rotate the OpenAI and Gemini keys that were previously stored in `NEXT_PUBLIC_OPENAI_KEY` / `NEXT_PUBLIC_GEMINI_API_KEY` (already removed from Vercel and codebase).
+2. **Optional Vercel Setting:** In Vercel Dashboard → `dreampath-lms-platform` → Settings → Git, set **Production Branch** to `master` (and upgrade local CLI via `npm i -g vercel@latest`).
+3. **Start Wave 1 Parallel Tasks** in [`docs/TASKS.md`](TASKS.md) (`T-01` Credit System port, `T-02` Stripe live Price IDs & Billing Portal, `T-04` dead `next-auth` cleanup, `T-05` medium/low bugs & domain unification, `T-07` Upstash Redis rate limiting).
 
 ---
 

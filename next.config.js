@@ -28,6 +28,7 @@ const nextConfig = {
               "img-src 'self' data: blob: *.supabase.co *.uploadthing.com utfs.io img.clerk.com *.clerk.dev *.clerk.accounts.dev *.stripe.com *.mux.com lh3.googleusercontent.com *.amazonaws.com",
               "connect-src 'self' *.clerk.dev *.clerk.accounts.dev clerk.dreampathlearning.com *.stripe.com *.supabase.co *.uploadthing.com utfs.io *.mux.com *.openai.com",
               "media-src 'self' blob: *.mux.com *.uploadthing.com utfs.io *.amazonaws.com",
+              "worker-src 'self' blob:",
               // Updated frame-src to include S3 buckets, PDF viewers, and YouTube sample videos
               "frame-src 'self' *.stripe.com *.clerk.dev *.clerk.accounts.dev clerk.dreampathlearning.com *.amazonaws.com *.s3.amazonaws.com *.s3.eu-north-1.amazonaws.com docs.google.com mozilla.github.io www.youtube.com youtube.com",
               "object-src 'none'",

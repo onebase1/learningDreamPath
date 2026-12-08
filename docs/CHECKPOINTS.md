@@ -4,6 +4,26 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 003 — GitHub Push, Vercel Production Live (`dreampathlearning.com`) & Full Functional Verification
+- **Date:** 2026-12-08
+- **Agent / Task ID:** Antigravity / `T-06` (Complete)
+- **Branch:** `master` (synced with `origin/master`)
+- **Production Deployment:** `dpl_69XVVppKCCapiYkxWsPU5y2BxtNw` (`https://dreampathlearning.com`, `Node 22.x`, Next.js `14.2.35`, Prisma `6.19.3`, Supabase PG `17.12`)
+- **Summary of Changes:**
+  - Made `Resend` and `OpenAI` SDK constructors lazy inside route handlers (`contact`, `tutor-application`, `email/send-writting`, `tts`) so Vercel never fails build-time page data collection if an optional API key is absent, and synced `RESEND_API_KEY` to Vercel.
+  - Added `worker-src 'self' blob:` to CSP in `next.config.js` after live Playwright testing caught Clerk web-worker CSP warnings on `/sign-in`.
+  - Pushed all commits to `origin/master` (with PII DB dumps scrubbed from git history) and promoted the verified GitHub build to Vercel Production (`dreampathlearning.com`).
+  - Removed exposed `NEXT_PUBLIC_OPENAI_KEY` and `NEXT_PUBLIC_GEMINI_API_KEY` environment variables from Vercel.
+- **Verification:**
+  - **16 / 16** live Production HTTP & security checks on `https://dreampathlearning.com`: **PASS** (`/api/health` → `200 {"status":"ok","database":"connected"}`, `/landing` → `200` with `Permissions-Policy: microphone=(self)`, `/admin/waitlist` & `/admin/analytics` → `307` to `/sign-in`, `/api/analytics` & `/api/courses/.../roleplay-stream` → `401`, all public marketing/legal/auth pages → `200`).
+  - **Playwright E2E (`core-functionality.spec.ts`) live against `https://dreampathlearning.com`:** **9 / 9 PASSED** in 19.1s (Landing load `1088ms`, 4 pricing plans, mobile viewport, auth redirects, 63 published courses verified: 34 nursing, 8 medicine, 21 all).
+  - Live Clerk Sign-In verified rendering on `https://dreampathlearning.com/sign-in`.
+- **Open Follow-ups:**
+  - Owner action: rotate the previously exposed OpenAI & Gemini API keys in OpenAI/Google consoles; set Vercel Production Git Branch from `main` → `master` (optional, so future `git push origin master` auto-deploys to Production instead of Preview).
+  - Ready for Wave 1 parallel agent tasks in `docs/TASKS.md` (`T-01`, `T-02`, `T-04`, `T-05`, `T-07`).
+
+---
+
 ## Checkpoint 002 — New Supabase DB Provisioned (`tiabtsfmbgaibyibxrie`), All 1,976 Records Restored & Vercel Synced
 - **Date:** 2026-12-08
 - **Agent / Task ID:** Antigravity / `T-06` (Database Migration)
