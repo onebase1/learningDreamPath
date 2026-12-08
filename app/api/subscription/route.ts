@@ -6,6 +6,10 @@ import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { PLANS, type PlanId } from "@/config/subscription";
 import { getUserAccess } from "@/lib/access";
+import {
+  evaluatePlanSelection,
+  formatBillingDate,
+} from "@/lib/billing-rules";
 
 export const DIGITAL_CONSENT_VERSION = "2026-12-08-v1";
 export const DIGITAL_CONSENT_WORDING =
@@ -90,6 +94,22 @@ export async function POST(req: NextRequest) {
       process.env.BASE_URL ||
       new URL(req.url).origin
     ).trim().replace(/\/+$/, "");
+
+    // Resolve current access and enforce canonical plan overlap rules server-side
+    const currentAccess = await getUserAccess(userId);
+    const transition = evaluatePlanSelection(currentAccess, typedPlanId);
+
+    if (!transition.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            transition.message ||
+            "This plan change is not available with your current plan.",
+          code: transition.action,
+        },
+        { status: transition.httpStatus ?? 409 }
+      );
+    }
 
     // For FREE plan: cancel active recurring Stripe subscription at period end if one exists
     if (plan.mode === "free") {
@@ -250,6 +270,16 @@ export async function POST(req: NextRequest) {
     // One-time Exam Pass checkout (90-day PASS_3M or 180-day PASS_6M)
     if (plan.mode === "payment") {
       const durationDays = plan.durationDays ?? 90;
+      const formattedCurrentEnd = formatBillingDate(currentAccess.currentPeriodEnd);
+      const formattedProjectedEnd = formatBillingDate(transition.projectedEnd);
+
+      const passSubmitMessage =
+        transition.action === "extend_pass" && formattedCurrentEnd && formattedProjectedEnd
+          ? `Adds ${durationDays} days onto your current pass (extending access from ${formattedCurrentEnd} to ${formattedProjectedEnd}, no auto-renewal). By paying, you confirm immediate digital access and waive the 14-day statutory cancellation period.`
+          : transition.action === "switch_to_pass" && formattedCurrentEnd && formattedProjectedEnd
+          ? `Your Monthly Flex renewal will be stopped on ${formattedCurrentEnd} and your ${durationDays}-day Exam Pass will run from ${formattedCurrentEnd} to ${formattedProjectedEnd} (no auto-renewal). By paying, you confirm immediate digital access and waive the 14-day statutory cancellation period.`
+          : `One-time payment for ${durationDays} days of immediate digital access (no auto-renewal). By paying, you confirm immediate digital access begins straight away and waive the 14-day statutory cancellation period.`;
+
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
         plan.stripePriceId
           ? [{ price: plan.stripePriceId, quantity: 1 }]
@@ -285,11 +315,12 @@ export async function POST(req: NextRequest) {
               }
             : {}),
           submit: {
-            message: `One-time payment for ${durationDays} days of immediate digital access (no auto-renewal). By paying, you confirm immediate digital access begins straight away and waive the 14-day statutory cancellation period.`,
+            message: passSubmitMessage,
           },
         },
         metadata: {
           type: "exam_pass",
+          transitionAction: transition.action,
           userId,
           planId: typedPlanId,
           durationDays: String(durationDays),
@@ -304,19 +335,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Recurring Monthly Flex subscription checkout (mode: "subscription" — supports Adaptive Pricing)
-    // If the user already holds an active non-recurring Exam Pass, defer billing via trial_end
-    // until their existing pass expires so they are never double-charged.
-    const currentAccess = await getUserAccess(userId);
-    const now = new Date();
-    const minTrialEndMs = now.getTime() + 48 * 60 * 60 * 1000;
-    const deferredTrialEnd =
-      currentAccess.hasPaidAccess &&
-      !currentAccess.isRecurring &&
-      currentAccess.currentPeriodEnd &&
-      currentAccess.currentPeriodEnd.getTime() > minTrialEndMs
-        ? Math.floor(currentAccess.currentPeriodEnd.getTime() / 1000)
-        : undefined;
-
+    // Active Exam Pass holders and existing Monthly Flex subscribers are blocked above (HTTP 409)
+    // so customers are never double-billed or surprised by a future auto-renewal.
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
       plan.stripePriceId
         ? [{ price: plan.stripePriceId, quantity: 1 }]
@@ -365,7 +385,6 @@ export async function POST(req: NextRequest) {
         consentedAt,
       },
       subscription_data: {
-        ...(deferredTrialEnd ? { trial_end: deferredTrialEnd } : {}),
         metadata: {
           userId,
           planId: typedPlanId,

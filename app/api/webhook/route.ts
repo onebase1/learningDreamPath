@@ -5,7 +5,12 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
-import { PLANS } from "@/config/subscription";
+import { PLANS, type PlanId } from "@/config/subscription";
+import {
+  computeExtendedPassEnd,
+  resolvePassPlanId,
+  shouldIgnoreSubscriptionWebhookEvent,
+} from "@/lib/billing-rules";
 
 function resolvePlanId(subscription: Stripe.Subscription): string {
   if (subscription.status === "canceled") {
@@ -160,29 +165,37 @@ export async function POST(req: Request) {
             break;
           }
 
-          // If user had an active recurring Monthly Flex subscription, cancel it in Stripe
-          // so they are not double-billed alongside their new Exam Pass.
+          // If user had an active recurring Monthly Flex subscription, set it to
+          // cancel_at_period_end so they keep every paid day and are never billed again,
+          // then stack the new Exam Pass days starting from their currentPeriodEnd.
           if (
             existingSub?.stripeSubscriptionId &&
             !existingSub.stripeSubscriptionId.startsWith("pass:")
           ) {
             try {
-              await stripe.subscriptions.cancel(existingSub.stripeSubscriptionId);
+              await stripe.subscriptions.update(
+                existingSub.stripeSubscriptionId,
+                { cancel_at_period_end: true }
+              );
             } catch (cancelErr) {
               console.warn(
-                "Could not cancel previous recurring subscription during pass upgrade:",
+                "Could not set cancel_at_period_end on previous recurring subscription during pass switch:",
                 cancelErr
               );
             }
           }
 
-          // Stack onto remaining active pass/period window if the user upgrades/renews early
-          const baseStart =
-            existingSub?.currentPeriodEnd && existingSub.currentPeriodEnd > now
-              ? existingSub.currentPeriodEnd
-              : now;
-          const periodEnd = new Date(
-            baseStart.getTime() + safeDays * 24 * 60 * 60 * 1000
+          // Stack onto remaining active pass/period window so zero paid days are lost
+          const periodEnd = computeExtendedPassEnd(
+            existingSub?.currentPeriodEnd,
+            safeDays,
+            now
+          );
+          const resolvedPlanId = resolvePassPlanId(
+            existingSub?.planId,
+            existingSub?.currentPeriodEnd,
+            passPlanId as PlanId,
+            now
           );
 
           await db.$transaction(async (tx) => {
@@ -196,7 +209,7 @@ export async function POST(req: Request) {
             await tx.subscription.upsert({
               where: { userId },
               update: {
-                planId: passPlanId,
+                planId: resolvedPlanId,
                 status: "active",
                 stripeSubscriptionId: passIdempotencyKey,
                 currentPeriodStart: now,
@@ -205,7 +218,7 @@ export async function POST(req: Request) {
               },
               create: {
                 userId,
-                planId: passPlanId,
+                planId: resolvedPlanId,
                 status: "active",
                 stripeSubscriptionId: passIdempotencyKey,
                 currentPeriodStart: now,
@@ -359,9 +372,22 @@ export async function POST(req: Request) {
           : subscription.cancel_at_period_end;
 
         if (userId) {
+          const existing = await db.subscription.findUnique({
+            where: { userId },
+            select: { stripeSubscriptionId: true, currentPeriodEnd: true },
+          });
+
+          if (
+            shouldIgnoreSubscriptionWebhookEvent(existing, event.type, {
+              id: subscription.id,
+              status: subscription.status,
+              cancel_at_period_end: subscription.cancel_at_period_end,
+            })
+          ) {
+            break;
+          }
+
           if (isDeleted) {
-            // Only downgrade to FREE if this canceled subscription is still the user's active record.
-            // Prevents an auto-canceled Monthly Flex webhook from clobbering a newly purchased Exam Pass.
             await db.subscription.updateMany({
               where: {
                 userId,

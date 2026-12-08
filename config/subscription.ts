@@ -95,7 +95,7 @@ export const PLANS = {
       "One-time payment — zero auto-renewal",
       "Save 31% vs Monthly Flex (£16.50/mo)",
       "All Reading Part A, Reading B&C, Listening & Writing mocks",
-      "Priority email support & early access to Speaking when launched",
+      "Instant scoring, progress tracking & full review mode — plus all new OET courses added during your pass",
     ],
     stripePriceId:
       process.env.STRIPE_PRICE_PASS_6M?.trim() ||

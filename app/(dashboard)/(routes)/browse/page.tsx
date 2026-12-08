@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCourses } from "@/actions/get-courses";
+import { getUserAccess } from "@/lib/access";
 import { SearchInput } from "@/components/search-input";
 import { ProfessionSelector } from "./_components/profession-selector";
 import { StatsBanner } from "./_components/stats-banner";
@@ -45,13 +46,16 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
     orderBy: { name: "asc" }
   });
 
-  // Get courses filtered by profession
-  const courses = await getCourses({
-    userId,
-    title,
-    categoryId,
-    profession: selectedProfession === 'all' ? undefined : selectedProfession,
-  });
+  // Get user access state and courses filtered by profession
+  const [access, courses] = await Promise.all([
+    getUserAccess(userId),
+    getCourses({
+      userId,
+      title,
+      categoryId,
+      profession: selectedProfession === 'all' ? undefined : selectedProfession,
+    }),
+  ]);
 
   // Count courses by profession for stats
   const allCourses = await db.course.count({
@@ -156,15 +160,26 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
                   All Available Courses
                 </h2>
 
-                {/* Free Trial Info */}
-                <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                    <span className="text-sm font-medium text-green-800">
-                      Free Trial: 2 courses per category
-                    </span>
+                {/* Access Status Badge */}
+                {access.hasPaidAccess ? (
+                  <div className="bg-indigo-50 border border-indigo-200 rounded-lg px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 bg-indigo-600 rounded-full"></div>
+                      <span className="text-sm font-medium text-indigo-800">
+                        Full Access Active — All playable courses unlocked
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                      <span className="text-sm font-medium text-green-800">
+                        Free Plan: Sample tests across Reading, Listening &amp; Writing
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
@@ -174,21 +189,29 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
                     {selectedProfession === 'all' ? 'all professions' : selectedProfession}
                   </span>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-sm lg:text-base">
-                  <div className="text-gray-600">
-                    <span className="font-semibold text-green-600">
-                      {courses.filter(course => !course.locked).length} FREE courses
+                {access.hasPaidAccess ? (
+                  <div className="text-sm lg:text-base text-gray-600">
+                    <span className="font-semibold text-indigo-600">
+                      {courses.filter(course => !course.locked).length} unlocked courses
                     </span>
                   </div>
-                  <div className="text-gray-600">
-                    <span className="font-semibold text-orange-600">
-                      {courses.filter(course => course.locked).length} premium courses
-                    </span>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-sm lg:text-base">
+                    <div className="text-gray-600">
+                      <span className="font-semibold text-green-600">
+                        {courses.filter(course => !course.locked).length} free sample courses
+                      </span>
+                    </div>
+                    <div className="text-gray-600">
+                      <span className="font-semibold text-orange-600">
+                        {courses.filter(course => course.locked).length} full-access courses
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
-              <CoursesList items={courses} />
+              <CoursesList items={courses} hasPaidAccess={access.hasPaidAccess} />
             </div>
           </div>
         </div>

@@ -4,6 +4,28 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 011 — Paid Course Card Labels, Canonical Plan Overlap Rules (`lib/billing-rules.ts`) & Honest 6-Month Pass Copy
+- **Date:** 2026-12-08
+- **Agent:** Antigravity
+- **Branch:** `master`
+- **Decisions & Rationale (Owner-Delegated):**
+  1. **Paid Course Card Labels & `/browse` Banner:**
+     - **Decision:** Pass `hasPaidAccess` from `getUserAccess(userId)` into `<CoursesList>` / `<CourseCard>` on `/search` and `/browse`. Paid users see **no** green `FREE` badge and `"Start"` (unstarted, indigo) / `"Continue"` (in progress) / `"Review"` (completed). Free users keep `"FREE"` badge + `"Try Free"` on free samples and `"Upgrade to View"` on locked PRO courses. Also replaced stale `"Free Trial: 2 courses per category"` / `"{N} FREE courses"` text on `/browse` with accurate paid vs. free status messaging.
+     - **Why:** Treating `!locked` as `"FREE"` confused paying pass holders by labeling all 59 unlocked courses as `"FREE"` / `"Try Free"`.
+  2. **Plan Overlap Rules (Single Source of Truth in `lib/billing-rules.ts`):**
+     - **Decision:** Enforced identically in `/subscription` UI, `POST /api/subscription`, and `app/api/webhook/route.ts`:
+       - **Pass → Pass (3M or 6M):** Allowed (`extend_pass`), stacks `newEnd = max(now, currentPeriodEnd) + durationDays` (preserves `PASS_6M` tier label if an active 6M holder adds 3M). UI labels: `"Extend with 3-Month Pass"` / `"Extend with 6-Month Pass"` with exact projected end date shown before checkout and in Stripe `custom_text.submit`.
+       - **Pass → Monthly Flex:** **Blocked (`HTTP 409`, `blocked_pass_to_monthly`)** until the pass ends; button disabled (`"Access Active Until <date>"`). **Why block instead of `trial_end`?** Avoids Stripe `trial_end` edge cases (48h floor, adaptive pricing / payment-method restrictions) and eliminates surprise auto-renewals 3–6 months later.
+       - **Monthly Flex → Pass (3M or 6M):** Allowed (`switch_to_pass`); webhook sets the existing recurring subscription to `cancel_at_period_end: true` (keeping every paid day) and stacks the pass days from `currentPeriodEnd`. UI labels: `"Switch to 3-Month Pass"` / `"Switch to 6-Month Pass"` with clear pre-checkout & Checkout submit copy. Webhook ignores subsequent `customer.subscription.updated`/`deleted` events from the old recurring sub so they can never clobber the active Exam Pass.
+       - **Monthly Flex → Monthly Flex:** Blocked (`HTTP 409`, `blocked_already_monthly`); directs to Manage Billing.
+       - **Pass → Free:** Blocked (`HTTP 400`, `blocked_pass_to_free`) so a direct POST cannot wipe a paid pass early.
+  3. **6-Month Pass Promises:**
+     - **Decision:** Removed unbacked `"Priority email support & early access to Speaking when launched"` from `config/subscription.ts` (replaced with `"Instant scoring, progress tracking & full review mode — plus all new OET courses added during your pass"`).
+     - **Why:** `support@dreampathlearning.com` has no MX records yet and Speaking has no launch date; UK consumer law & trust favor promising only what is live today. Can easily be re-introduced and gated on `access.planId === "PASS_6M"` once mailbox & Speaking launch (noted in `docs/OWNER_TODO.md`).
+- **Verification:** `npm run test:unit` (9/9 PASS), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), deployed to Production and verified live via Playwright (`authenticated-student.spec.ts` 5/5 PASS covering free + paid PASS_3M + MONTHLY overlap & card labels).
+
+---
+
 ## Checkpoint 010 — Stripe Sandbox Integration Complete (`acct_1UjzPlBZawp586WA`), Stripe SDK v23 (`2026-11-18.endive`), Pre-Checkout UK Consent & Live Checkout Verification
 - **Date:** 2026-12-08
 - **Agent:** Antigravity

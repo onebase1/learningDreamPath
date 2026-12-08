@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCourses } from "@/actions/get-courses";
+import { getUserAccess } from "@/lib/access";
 import { SearchInput } from "@/components/search-input";
 import { OETCategories } from "./_components/oet-categories";
 import { CoursesList } from "./_components/courses-list";
@@ -21,15 +22,15 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   const { title, categoryId } = await searchParams;
 
-  // Optionally load categories for your OETCategories filter
-  const categories = await db.category.findMany({ orderBy: { name: "asc" } });
-
-  // 1) Fetch all courses with locked/unlocked
-  const courses = await getCourses({
-    userId,
-    title,
-    categoryId,
-  });
+  const [categories, access, courses] = await Promise.all([
+    db.category.findMany({ orderBy: { name: "asc" } }),
+    getUserAccess(userId),
+    getCourses({
+      userId,
+      title,
+      categoryId,
+    }),
+  ]);
 
   return (
     <div className="mx-auto p-6">
@@ -42,7 +43,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <OETCategories items={categories} />
 
       {/* Render grouped courses */}
-      <CoursesList items={courses} />
+      <CoursesList items={courses} hasPaidAccess={access.hasPaidAccess} />
     </div>
   );
 }

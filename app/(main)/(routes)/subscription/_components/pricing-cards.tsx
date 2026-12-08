@@ -10,6 +10,11 @@ import { CheckCircle, Loader2, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PLAN_LIST, type PlanId } from "@/config/subscription";
+import {
+  evaluatePlanSelection,
+  formatBillingDate,
+  type BillingAccessSnapshot,
+} from "@/lib/billing-rules";
 
 interface UserSubscriptionState {
   planId: string;
@@ -18,18 +23,6 @@ interface UserSubscriptionState {
   currentPeriodEnd: string | null;
   isRecurring: boolean;
   cancelAtPeriodEnd: boolean;
-}
-
-function formatDate(isoDate: string): string {
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) {
-    return "";
-  }
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(parsed);
 }
 
 const DIGITAL_CONSENT_VERSION = "2026-12-08-v1";
@@ -79,9 +72,18 @@ export function PricingSection() {
   const hasPaidAccess = Boolean(currentAccess?.hasPaidAccess);
   const isRecurring = Boolean(currentAccess?.isRecurring);
   const cancelAtPeriodEnd = Boolean(currentAccess?.cancelAtPeriodEnd);
-  const formattedPeriodEnd = currentAccess?.currentPeriodEnd
-    ? formatDate(currentAccess.currentPeriodEnd)
-    : "";
+  const currentPeriodEndDate = currentAccess?.currentPeriodEnd
+    ? new Date(currentAccess.currentPeriodEnd)
+    : null;
+  const formattedPeriodEnd = formatBillingDate(currentPeriodEndDate);
+
+  const accessSnapshot: BillingAccessSnapshot = {
+    hasPaidAccess,
+    planId: activePlanId,
+    isRecurring,
+    currentPeriodEnd: currentPeriodEndDate,
+    cancelAtPeriodEnd,
+  };
 
   const openBillingPortal = async (triggerPlanId?: PlanId) => {
     if (triggerPlanId) {
@@ -129,10 +131,21 @@ export function PricingSection() {
       if (hasPaidAccess && isRecurring) {
         await openBillingPortal("FREE");
       } else if (hasPaidAccess) {
+        const decision = evaluatePlanSelection(accessSnapshot, "FREE");
         toast(
-          "Your Exam Pass does not auto-renew. You will return to Free automatically when your pass ends."
+          decision.message ||
+            "Your Exam Pass does not auto-renew. You will return to Free automatically when your pass ends."
         );
       }
+      return;
+    }
+
+    const decision = evaluatePlanSelection(accessSnapshot, planId);
+    if (!decision.allowed) {
+      toast.error(
+        decision.message ||
+          "This plan change is not available with your current plan."
+      );
       return;
     }
 
@@ -203,25 +216,35 @@ export function PricingSection() {
               (plan.id === "FREE" ? !hasPaidAccess : hasPaidAccess);
             const isPlanLoading = loadingPlanId === plan.id;
 
-            let buttonLabel = plan.ctaLabel;
-            if (isCurrentPlan) {
-              buttonLabel = "Current Plan";
-            } else if (isSignedIn && plan.id === "FREE" && hasPaidAccess) {
-              buttonLabel = isRecurring ? "Manage Billing" : "Included in Pass";
-            }
+            const transition = isSignedIn
+              ? evaluatePlanSelection(accessSnapshot, plan.id)
+              : null;
+
+            const buttonLabel = transition ? transition.ctaLabel : plan.ctaLabel;
+            const isButtonDisabled =
+              isBusy ||
+              (transition
+                ? !transition.allowed || transition.action === "noop_already_free"
+                : false);
 
             const expiryNote =
               isCurrentPlan && plan.id !== "FREE" && formattedPeriodEnd
                 ? isRecurring
                   ? cancelAtPeriodEnd
-                    ? `Cancels on ${formattedPeriodEnd}`
-                    : `Renews on ${formattedPeriodEnd}`
-                  : `Active until ${formattedPeriodEnd}`
+                    ? `Current Plan · Cancels on ${formattedPeriodEnd}`
+                    : `Current Plan · Renews on ${formattedPeriodEnd}`
+                  : `Current Plan · Active until ${formattedPeriodEnd}`
+                : null;
+
+            const transitionNote =
+              transition?.helperNote && plan.id !== "FREE"
+                ? transition.helperNote
                 : null;
 
             return (
               <Card
                 key={plan.id}
+                data-testid={`plan-card-${plan.id.toLowerCase()}`}
                 className={`relative flex flex-col p-6 sm:p-8 border transition-transform ${
                   isHighlighted
                     ? "bg-white text-indigo-950 border-indigo-300 shadow-2xl xl:scale-105 z-10"
@@ -238,7 +261,21 @@ export function PricingSection() {
                 )}
 
                 <div className="mb-4">
-                  <h3 className="text-xl sm:text-2xl font-bold">{plan.name}</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl sm:text-2xl font-bold">{plan.name}</h3>
+                    {isCurrentPlan && (
+                      <span
+                        data-testid={`current-plan-badge-${plan.id.toLowerCase()}`}
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
+                          isHighlighted
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
+                        }`}
+                      >
+                        Current Plan
+                      </span>
+                    )}
+                  </div>
                   <p
                     className={`text-sm mt-1 ${
                       isHighlighted ? "text-indigo-900/75" : "text-indigo-200/80"
@@ -292,11 +329,22 @@ export function PricingSection() {
                   ))}
                 </ul>
 
+                {transitionNote && (
+                  <p
+                    data-testid={`transition-note-${plan.id.toLowerCase()}`}
+                    className={`text-xs mb-3 leading-relaxed ${
+                      isHighlighted ? "text-indigo-700" : "text-indigo-200/90"
+                    }`}
+                  >
+                    {transitionNote}
+                  </p>
+                )}
+
                 {/* CTA Button */}
                 <Button
                   type="button"
                   data-testid={`upgrade-${plan.id.toLowerCase()}`}
-                  disabled={isCurrentPlan || isBusy}
+                  disabled={isButtonDisabled}
                   onClick={() => handleSelectPlan(plan.id)}
                   className={`w-full mt-auto font-semibold ${
                     isHighlighted

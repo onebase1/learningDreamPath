@@ -32,9 +32,10 @@ function groupByCategory(courses: CourseItem[]) {
 
 interface CoursesListProps {
   items: CourseItem[];
+  hasPaidAccess?: boolean;
 }
 
-export function CoursesList({ items }: CoursesListProps) {
+export function CoursesList({ items, hasPaidAccess = false }: CoursesListProps) {
   const grouped = groupByCategory(items);
 
   return (
@@ -69,7 +70,7 @@ export function CoursesList({ items }: CoursesListProps) {
                     animationFillMode: 'both'
                   }}
                 >
-                  <CourseCard course={course} />
+                  <CourseCard course={course} hasPaidAccess={hasPaidAccess} />
                 </div>
               ))}
             </div>

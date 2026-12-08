@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:test": "next dev --port 3006",
+    "test:unit": "tsx --test tests/unit/billing-rules.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "build": "npx prisma generate && next build",

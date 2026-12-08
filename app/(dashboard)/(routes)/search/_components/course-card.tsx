@@ -26,9 +26,10 @@ interface CourseItem {
 
 interface Props {
   course: CourseItem;
+  hasPaidAccess?: boolean;
 }
 
-function getProgressLabelAndColor(progress: number) {
+function getProgressLabelAndColor(progress: number, hasPaidAccess: boolean) {
   if (progress === 100) {
     return {
       label: "Review",
@@ -42,6 +43,13 @@ function getProgressLabelAndColor(progress: number) {
       isCompleted: false,
     };
   }
+  if (hasPaidAccess) {
+    return {
+      label: "Start",
+      style: "bg-indigo-600 group-hover:bg-indigo-700",
+      isCompleted: false,
+    };
+  }
   return {
     label: "Try Free",
     style: "bg-orange-500 group-hover:bg-orange-600",
@@ -49,7 +57,7 @@ function getProgressLabelAndColor(progress: number) {
   };
 }
 
-export function CourseCard({ course }: Props) {
+export function CourseCard({ course, hasPaidAccess = false }: Props) {
   const isLocked = !!course.locked;
   const progress = course.progress ?? 0;
   const chapterCount = course.chapters?.length ?? 0;
@@ -62,7 +70,7 @@ export function CourseCard({ course }: Props) {
     label: buttonLabel,
     style: buttonStyle,
     isCompleted,
-  } = getProgressLabelAndColor(progress);
+  } = getProgressLabelAndColor(progress, hasPaidAccess);
 
   const href = isLocked ? "/subscription" : `/courses/${course.id}`;
 
@@ -93,9 +101,12 @@ export function CourseCard({ course }: Props) {
               Completed
             </div>
           )}
-          {/* FREE badge for unlocked courses */}
-          {!isLocked && (
-            <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg animate-pulse">
+          {/* FREE badge shown only to free-tier users on free sample courses */}
+          {!isLocked && !hasPaidAccess && (
+            <div
+              data-testid="course-free-badge"
+              className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg animate-pulse"
+            >
               FREE
             </div>
           )}

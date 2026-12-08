@@ -223,6 +223,11 @@ test.describe.serial('Authenticated Student Verification', () => {
     const disabledCompleted = page.locator('[data-testid="start-course"]:has-text("Completed")');
     await expect(disabledCompleted).toHaveCount(0);
 
+    // Free users should see FREE badge + Try Free on free sample courses and Upgrade to View on locked PRO courses
+    expect(await page.locator('[data-testid="course-free-badge"]').count()).toBeGreaterThan(0);
+    expect(await page.locator('[data-testid="start-course"]:has-text("Try Free")').count()).toBeGreaterThan(0);
+    expect(await page.locator('a[data-testid="course-card"][href="/subscription"]').count()).toBeGreaterThan(0);
+
     if (seededCompletedCourseId) {
       const completedCard = page.locator(`a[data-testid="course-card"][href="/courses/${seededCompletedCourseId}"]`);
       await expect(completedCard).toBeVisible();
@@ -295,10 +300,13 @@ test.describe.serial('Authenticated Student Verification', () => {
     await expect(page.getByRole('button', { name: 'Search Courses' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Browse by Profession' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dashboard' })).toBeVisible();
-    // Verify canonical GBP pricing ladder + UK digital consent checkbox render
-    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£24');
-    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£59');
-    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£99');
+    // Verify canonical GBP pricing ladder, honest 6M copy & UK digital consent checkbox render
+    const pricingSection = page.locator('[data-testid="pricing-section"]');
+    await expect(pricingSection).toContainText('£24');
+    await expect(pricingSection).toContainText('£59');
+    await expect(pricingSection).toContainText('£99');
+    await expect(pricingSection).not.toContainText('Priority email support');
+    await expect(pricingSection).not.toContainText('early access to Speaking');
     const consentCheckbox = page.locator('[data-testid="digital-consent-checkbox"]');
     await expect(consentCheckbox).toBeVisible();
 
@@ -360,5 +368,118 @@ test.describe.serial('Authenticated Student Verification', () => {
     }
 
     console.log('✅ CRITICAL: Listening Part B questions 25-30 rendered in exact audio order');
+  });
+
+  test('Paid PASS_3M user: course cards hide FREE/Try Free, show Start/Review, and /subscription enforces plan overlap rules', async ({ page }) => {
+    expect(ephemeralClerkUserId).toBeTruthy();
+    const userId = ephemeralClerkUserId!;
+    const passEnd = new Date('2027-03-08T12:00:00.000Z');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await ensureSignedIn(page);
+
+    try {
+      // Seed active PASS_3M on the ephemeral test user only (never touches real accounts)
+      await db.subscription.upsert({
+        where: { userId },
+        update: {
+          planId: 'PASS_3M',
+          status: 'active',
+          stripeSubscriptionId: `pass:e2e_${Date.now()}`,
+          currentPeriodStart: new Date(),
+          currentPeriodEnd: passEnd,
+          cancelAtPeriodEnd: true,
+        },
+        create: {
+          userId,
+          planId: 'PASS_3M',
+          status: 'active',
+          stripeSubscriptionId: `pass:e2e_${Date.now()}`,
+          currentPeriodStart: new Date(),
+          currentPeriodEnd: passEnd,
+          cancelAtPeriodEnd: true,
+        },
+      });
+
+      // 1. /search for paid user: ZERO green FREE badges, ZERO Try Free buttons, ZERO locked cards, Start + Review visible
+      await page.goto(`${TEST_BASE_URL}/search`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-testid="course-free-badge"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="start-course"]:has-text("Try Free")')).toHaveCount(0);
+      await expect(page.locator('a[data-testid="course-card"][href="/subscription"]')).toHaveCount(0);
+      expect(await page.locator('[data-testid="start-course"]:has-text("Start")').count()).toBeGreaterThan(0);
+
+      if (seededCompletedCourseId) {
+        const completedCard = page.locator(`a[data-testid="course-card"][href="/courses/${seededCompletedCourseId}"]`);
+        await expect(completedCard.locator('[data-testid="start-course"]')).toHaveText('Review');
+      }
+
+      // 2. /browse for paid user: shows Full Access Active badge, not stale Free Trial text
+      await page.goto(`${TEST_BASE_URL}/browse`, { waitUntil: 'networkidle' });
+      await expect(page.locator('body')).toContainText('Full Access Active');
+      await expect(page.locator('body')).not.toContainText('Free Trial: 2 courses per category');
+      await expect(page.locator('[data-testid="course-free-badge"]')).toHaveCount(0);
+
+      // 3. /subscription for PASS_3M user: overlap UI + server-side enforcement
+      await page.goto(`${TEST_BASE_URL}/subscription`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-testid="current-plan-badge-pass_3m"]')).toBeVisible();
+      await expect(page.locator('[data-testid="upgrade-pass_3m"]')).toHaveText('Extend with 3-Month Pass');
+      await expect(page.locator('[data-testid="upgrade-pass_6m"]')).toHaveText('Extend with 6-Month Pass');
+      await expect(page.locator('[data-testid="transition-note-pass_6m"]')).toContainText('Adds 180 days after 8 Mar 2027');
+
+      const monthlyBtn = page.locator('[data-testid="upgrade-monthly"]');
+      await expect(monthlyBtn).toBeDisabled();
+      await expect(monthlyBtn).toContainText('Access Active Until 8 Mar 2027');
+
+      // Server-side enforcement: PASS_3M -> MONTHLY must return 409; PASS_3M -> FREE must return 400
+      const monthlyBlockRes = await page.request.post(`${TEST_BASE_URL}/api/subscription`, {
+        data: { planId: 'MONTHLY', digitalConsentAccepted: true, consentVersion: '2026-12-08-v1' },
+      });
+      expect(monthlyBlockRes.status()).toBe(409);
+      const monthlyBlockBody = await monthlyBlockRes.json();
+      expect(monthlyBlockBody.code).toBe('blocked_pass_to_monthly');
+
+      const freeBlockRes = await page.request.post(`${TEST_BASE_URL}/api/subscription`, {
+        data: { planId: 'FREE' },
+      });
+      expect(freeBlockRes.status()).toBe(400);
+      const freeBlockBody = await freeBlockRes.json();
+      expect(freeBlockBody.code).toBe('blocked_pass_to_free');
+
+      // Verify PASS_3M -> Extend with 6-Month Pass launches live Stripe Checkout
+      await page.locator('[data-testid="digital-consent-checkbox"]').check();
+      await page.locator('[data-testid="upgrade-pass_6m"]').click();
+      await page.waitForURL(/checkout\.stripe\.com/, { timeout: 25000 });
+      expect(page.url()).toContain('checkout.stripe.com');
+
+      // 4. Seed active recurring MONTHLY Flex on ephemeral user and verify Switch-to-Pass UI + 409 on duplicate MONTHLY
+      await db.subscription.update({
+        where: { userId },
+        data: {
+          planId: 'MONTHLY',
+          status: 'active',
+          stripeSubscriptionId: `sub_e2e_${Date.now()}`,
+          currentPeriodEnd: new Date('2027-01-07T12:00:00.000Z'),
+          cancelAtPeriodEnd: false,
+        },
+      });
+
+      await page.goto(`${TEST_BASE_URL}/subscription`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-testid="current-plan-badge-monthly"]')).toBeVisible();
+      await expect(page.locator('[data-testid="upgrade-monthly"]')).toBeDisabled();
+      await expect(page.locator('[data-testid="upgrade-pass_3m"]')).toHaveText('Switch to 3-Month Pass');
+      await expect(page.locator('[data-testid="upgrade-pass_6m"]')).toHaveText('Switch to 6-Month Pass');
+      await expect(page.locator('[data-testid="transition-note-pass_3m"]')).toContainText('Stops Monthly Flex renewal on 7 Jan 2027');
+
+      const dupMonthlyRes = await page.request.post(`${TEST_BASE_URL}/api/subscription`, {
+        data: { planId: 'MONTHLY', digitalConsentAccepted: true, consentVersion: '2026-12-08-v1' },
+      });
+      expect(dupMonthlyRes.status()).toBe(409);
+      const dupMonthlyBody = await dupMonthlyRes.json();
+      expect(dupMonthlyBody.code).toBe('blocked_already_monthly');
+
+      console.log('✅ Paid PASS_3M & MONTHLY UX, course card labels, and server-side plan overlap rules verified live');
+    } finally {
+      await db.subscription.deleteMany({ where: { userId } });
+    }
   });
 });
