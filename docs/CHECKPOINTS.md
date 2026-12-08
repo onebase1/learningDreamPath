@@ -4,6 +4,25 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 009 — Stripe Pre-Provisioning Hardening (Idempotency, Refunds/Failed Renewals, UK CCR 2013 Consent, Playable Skill Alignment)
+- **Date:** 2026-12-08
+- **Agent:** Antigravity
+- **Branch:** `master`
+- **Summary of Changes:**
+  - **Webhook Idempotency & Lifecycle (`app/api/webhook/route.ts`, `lib/access.ts`):**
+    - Made one-time Exam Pass fulfillment 100% idempotent via `pass:${session.id}` inside `db.$transaction` (duplicate webhook delivery cannot double-stack access days).
+    - Auto-cancels any active recurring Monthly Flex subscription in Stripe when a subscriber upgrades to a 3M/6M Exam Pass; defers Monthly Flex billing via `subscription_data.trial_end` when an active Exam Pass holder subscribes to Monthly Flex (zero double-charging).
+    - Added `invoice.payment_failed` handler (`status: "past_due"` with a 3-day grace window in `lib/access.ts` during Stripe Smart Retries) and `charge.refunded` handler (full refund revokes paid access immediately).
+  - **UK Consumer Law Consent (`app/api/subscription/route.ts`, `app/legal/refund/page.tsx`):**
+    - Added `consent_collection: { terms_of_service: "required" }` + UK CCR 2013 immediate-access / 14-day waiver `custom_text` on Checkout Sessions, and added matching `[Draft — For Owner / Legal Review]` section to `/legal/refund` (draft banner preserved).
+  - **Playable Skill Alignment (`config/subscription.ts`, `oet-categories.tsx`):**
+    - Removed `"Coming Soon"` from playable `Writing` category filter on `/search`, kept `Speaking` as `"Coming Soon"`, and reconciled `/subscription` feature bullets so they promise only playable skills.
+  - **Updated Stripe Brief & Owner Todo (`docs/STRIPE_SETUP_BRIEF.md`, `docs/OWNER_TODO.md`):**
+    - Recorded Sandbox (`acct_1UjzPlBZawp586WA`) & Live (`acct_1UkLJ2BDUL3crMUh`), minimum Restricted Key permissions, `tax_behavior: "inclusive"`, `tax_code: "txcd_10000000"`, all 6 webhook events, and Stripe Checkout Terms URL requirement.
+- **Verification:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), pushed to `origin/master` and promoted to Production.
+
+---
+
 ## Checkpoint 008 — GBP Pricing Strategy, Unified `Course.planTier` Gating, Stripe Checkout/Pass Fulfillment & Stripe Agent Setup Brief
 - **Date:** 2026-12-08
 - **Agent:** Antigravity + 3 parallel market/economics research agents + 2 parallel `wave-worker` subagents

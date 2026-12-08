@@ -56,7 +56,6 @@ const categoryConfig: Record<string, CategoryConfig> = {
     icon: PenTool,
     color: "bg-pink-100 hover:bg-pink-200 text-pink-700",
     activeColor: "bg-pink-200 border-pink-600",
-    isComingSoon: true
   },
 };
 

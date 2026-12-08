@@ -67,7 +67,10 @@ export async function POST(req: NextRequest) {
         where: { userId },
       });
 
-      if (existing?.stripeSubscriptionId) {
+      if (
+        existing?.stripeSubscriptionId &&
+        !existing.stripeSubscriptionId.startsWith("pass:")
+      ) {
         try {
           const updatedSubscription = await stripe.subscriptions.update(
             existing.stripeSubscriptionId,
@@ -157,7 +160,12 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const termsUrl = `${baseUrl}/legal/terms`;
+    const refundUrl = `${baseUrl}/legal/refund`;
+
     // One-time Exam Pass checkout (90-day PASS_3M or 180-day PASS_6M)
+    // Uses Stripe Checkout Sessions (mode: "payment") so Adaptive Pricing works natively.
+    // Includes UK Consumer Contracts Regulations 2013 immediate-access consent & 14-day waiver notice.
     if (plan.mode === "payment") {
       const durationDays = plan.durationDays ?? 90;
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
@@ -168,9 +176,11 @@ export async function POST(req: NextRequest) {
                 quantity: 1,
                 price_data: {
                   currency: "gbp",
+                  tax_behavior: "inclusive",
                   product_data: {
                     name: `DreamPath ${plan.name}`,
                     description: `${durationDays} days unlimited access to DreamPath OET courses (no auto-renewal)`,
+                    tax_code: "txcd_10000000",
                   },
                   unit_amount: Math.round(plan.price * 100),
                 },
@@ -182,6 +192,17 @@ export async function POST(req: NextRequest) {
         payment_method_types: ["card"],
         mode: "payment",
         line_items: lineItems,
+        consent_collection: {
+          terms_of_service: "required",
+        },
+        custom_text: {
+          terms_of_service_acceptance: {
+            message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}), request immediate digital access to DreamPath Learning, and acknowledge that I lose my 14-day statutory right to cancel once digital access begins.`,
+          },
+          submit: {
+            message: `One-time payment for ${durationDays} days of immediate digital access (no auto-renewal).`,
+          },
+        },
         metadata: {
           type: "exam_pass",
           userId,
@@ -195,7 +216,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: session.url });
     }
 
-    // Recurring Monthly Flex subscription checkout
+    // Recurring Monthly Flex subscription checkout (mode: "subscription" — supports Adaptive Pricing)
+    // If the user already holds an active non-recurring Exam Pass, defer billing via trial_end
+    // until their existing pass expires so they are never double-charged.
+    const currentAccess = await getUserAccess(userId);
+    const now = new Date();
+    const minTrialEndMs = now.getTime() + 48 * 60 * 60 * 1000; // Stripe requires trial_end >= 48h in future
+    const deferredTrialEnd =
+      currentAccess.hasPaidAccess &&
+      !currentAccess.isRecurring &&
+      currentAccess.currentPeriodEnd &&
+      currentAccess.currentPeriodEnd.getTime() > minTrialEndMs
+        ? Math.floor(currentAccess.currentPeriodEnd.getTime() / 1000)
+        : undefined;
+
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
       plan.stripePriceId
         ? [{ price: plan.stripePriceId, quantity: 1 }]
@@ -204,11 +238,13 @@ export async function POST(req: NextRequest) {
               quantity: 1,
               price_data: {
                 currency: "gbp",
+                tax_behavior: "inclusive",
                 recurring: { interval: "month" },
                 product_data: {
                   name: `DreamPath ${plan.name}`,
                   description:
                     "Unlimited access to all DreamPath OET practice courses. Cancel anytime.",
+                  tax_code: "txcd_10000000",
                 },
                 unit_amount: Math.round(plan.price * 100),
               },
@@ -220,11 +256,20 @@ export async function POST(req: NextRequest) {
       payment_method_types: ["card"],
       mode: "subscription",
       line_items: lineItems,
+      consent_collection: {
+        terms_of_service: "required",
+      },
+      custom_text: {
+        terms_of_service_acceptance: {
+          message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}) and request immediate digital access to DreamPath Learning (cancel anytime).`,
+        },
+      },
       metadata: {
         userId,
         planId: typedPlanId,
       },
       subscription_data: {
+        ...(deferredTrialEnd ? { trial_end: deferredTrialEnd } : {}),
         metadata: {
           userId,
           planId: typedPlanId,

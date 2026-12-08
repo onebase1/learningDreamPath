@@ -29,10 +29,10 @@ export const PLANS = {
     durationDays: null,
     ctaLabel: "Start Free",
     features: [
-      "1 full sample test per OET skill",
-      "Listening, Reading A, Reading B&C & Writing tasters",
-      "Instant automated scoring & answer review",
-      "No credit card required",
+      "Free sample tests across playable OET skills",
+      "Nursing: 1 Reading A, 1 Reading B&C, 1 Listening & 1 Writing",
+      "Medicine: 1 Reading A & 1 Listening sample",
+      "Instant automated scoring & answer review — no card required",
     ],
     stripePriceId: null as string | null,
   },
@@ -69,10 +69,10 @@ export const PLANS = {
     popular: true,
     ctaLabel: "Get 3-Month Pass",
     features: [
-      "Full 90-day unlimited access to all OET courses",
+      "Full 90-day unlimited access to all 59 playable OET courses",
       "One-time payment — zero auto-renewal",
       "Save 18% vs 3 months of Monthly Flex (£19.67/mo)",
-      "All Reading, Listening, Writing & Speaking practice tests",
+      "All Reading Part A, Reading B&C, Listening & Writing mocks",
       "Instant scoring, progress tracking & full review mode",
     ],
     stripePriceId:
@@ -91,11 +91,11 @@ export const PLANS = {
     durationDays: 180,
     ctaLabel: "Get 6-Month Pass",
     features: [
-      "Full 180-day unlimited access to all OET courses",
+      "Full 180-day unlimited access to all 59 playable OET courses",
       "One-time payment — zero auto-renewal",
       "Save 31% vs Monthly Flex (£16.50/mo)",
-      "All Reading, Listening, Writing & Speaking practice tests",
-      "Priority email support & all new test releases included",
+      "All Reading Part A, Reading B&C, Listening & Writing mocks",
+      "Priority email support & early access to Speaking when launched",
     ],
     stripePriceId:
       process.env.STRIPE_PRICE_PASS_6M ||

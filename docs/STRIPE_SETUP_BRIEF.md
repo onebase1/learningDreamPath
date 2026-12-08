@@ -59,59 +59,79 @@ Because `acct_1NhIPVIE0P1DhXlF` belongs to **InStay** (`base44.app` webhooks, `$
 
 ## 4. Copy-Paste Instructions for a Stripe-Enabled AI Agent
 
-Give the prompt below to an AI agent with Stripe MCP / API access scoped to the **new DreamPath Learning Stripe account** (run once in **Test Mode**, then repeat in **Live Mode** before launch):
+### Restricted Key Minimum Permissions
+Create a Restricted Key (`rk_test_...` for Sandbox `acct_1UjzPlBZawp586WA`, later `rk_live_...` for Live `acct_1UkLJ2BDUL3crMUh`) with:
+- **Products:** Write
+- **Prices:** Write
+- **Webhook Endpoints:** Write
+- **Customer Portal (`Billing Portal`):** Write
+- *(Optional)* **Account (Core):** Read (to verify the target account ID before creating objects)
+
+> **Sandbox → Live promotion:** Sandbox products/prices/webhooks do **not** copy automatically to Live (`acct_1UkLJ2BDUL3crMUh`). Once Live is activated, re-run the exact same idempotent prompt below using a Live Restricted Key (`rk_live_...`) and swap the resulting Live Price IDs + `whsec_...` + `STRIPE_API_KEY` into Vercel Production.
+
+### Prompt for Stripe-Enabled Agent (Sandbox `acct_1UjzPlBZawp586WA` first; repeat in Live `acct_1UkLJ2BDUL3crMUh`)
 
 ```text
 You are configuring Stripe for DreamPath Learning (https://dreampathlearning.com, Onebase Group Ltd, UK, GBP).
-Confirm first that you are connected to the NEW DreamPath Learning Stripe account — NOT acct_1NhIPVIE0P1DhXlF (which belongs to InStay). Stop immediately if the account ID is acct_1NhIPVIE0P1DhXlF.
+Target Sandbox Account: acct_1UjzPlBZawp586WA (Target Live Account later: acct_1UkLJ2BDUL3crMUh).
+Confirm you are NOT connected to acct_1NhIPVIE0P1DhXlF (InStay). Stop immediately if the account ID is acct_1NhIPVIE0P1DhXlF.
 
-Perform the following setup idempotently (check for existing products/prices/webhooks by metadata/URL before creating duplicates):
+Perform the following setup idempotently (check for existing products/prices/webhooks by lookup_key / metadata / URL before creating duplicates):
 
-1. CREATE PRODUCTS & GBP PRICES:
+1. CREATE PRODUCTS & VAT-INCLUSIVE GBP PRICES (tax_code: txcd_10000000 = Electronically Supplied Services):
    a) Product: "DreamPath Monthly Flex"
-      - description: "Unlimited access to all DreamPath OET preparation courses, mock tests, and analytics. Cancel anytime."
+      - description: "Unlimited access to all playable DreamPath OET courses (Reading A, Reading B&C, Listening & Writing). Cancel anytime."
+      - tax_code: "txcd_10000000"
       - metadata: { "app": "dreampath", "planId": "MONTHLY", "accessType": "subscription" }
-      - Price: 2400 pence (£24.00 GBP), recurring interval: "month", lookup_key: "dreampath_monthly_gbp"
+      - Price: 2400 pence (£24.00 GBP), tax_behavior: "inclusive", recurring interval: "month", lookup_key: "dreampath_monthly_gbp"
       - Price metadata: { "planId": "MONTHLY" }
 
    b) Product: "DreamPath 3-Month Exam Pass"
-      - description: "90 days of unlimited access to all DreamPath OET preparation courses and mock tests. One-time payment, no auto-renewal."
+      - description: "90 days of unlimited access to all playable DreamPath OET courses. One-time payment, no auto-renewal."
+      - tax_code: "txcd_10000000"
       - metadata: { "app": "dreampath", "planId": "PASS_3M", "accessType": "pass", "durationDays": "90" }
-      - Price: 5900 pence (£59.00 GBP), one-time (not recurring), lookup_key: "dreampath_pass_3m_gbp"
+      - Price: 5900 pence (£59.00 GBP), tax_behavior: "inclusive", one-time (not recurring), lookup_key: "dreampath_pass_3m_gbp"
       - Price metadata: { "planId": "PASS_3M", "durationDays": "90" }
 
    c) Product: "DreamPath 6-Month Complete Pass"
-      - description: "180 days of unlimited access to all DreamPath OET preparation courses and mock tests. One-time payment, no auto-renewal."
+      - description: "180 days of unlimited access to all playable DreamPath OET courses. One-time payment, no auto-renewal."
+      - tax_code: "txcd_10000000"
       - metadata: { "app": "dreampath", "planId": "PASS_6M", "accessType": "pass", "durationDays": "180" }
-      - Price: 9900 pence (£99.00 GBP), one-time (not recurring), lookup_key: "dreampath_pass_6m_gbp"
+      - Price: 9900 pence (£99.00 GBP), tax_behavior: "inclusive", one-time (not recurring), lookup_key: "dreampath_pass_6m_gbp"
       - Price metadata: { "planId": "PASS_6M", "durationDays": "180" }
 
 2. CREATE WEBHOOK ENDPOINT:
    - URL: https://dreampathlearning.com/api/webhook
-   - Description: "DreamPath Learning Production Webhook"
-   - Enabled events (exact list):
+   - Description: "DreamPath Learning Webhook"
+   - Enabled events (exact 6 events):
      - checkout.session.completed
      - customer.subscription.created
      - customer.subscription.updated
      - customer.subscription.deleted
-   - Capture the generated signing secret (whsec_...) ONCE and do not log it publicly — hand it directly to the owner for Vercel env entry.
+     - invoice.payment_failed
+     - charge.refunded
+   - Capture the generated signing secret (whsec_...) ONCE and hand it privately to the owner for Vercel env entry (never commit to git).
 
 3. CONFIGURE CUSTOMER BILLING PORTAL (billing_portal.configurations):
    - business_profile.headline: "Manage your DreamPath Learning subscription and invoices"
+   - business_profile.privacy_policy_url: "https://dreampathlearning.com/legal/privacy-policy"
+   - business_profile.terms_of_service_url: "https://dreampathlearning.com/legal/terms"
    - features.invoice_history.enabled: true
    - features.payment_method_update.enabled: true
    - features.subscription_cancel.enabled: true (mode: "at_period_end")
    - default_return_url: "https://dreampathlearning.com/subscription"
 
-4. OUTPUT SUMMARY FOR THE DREAMPATH CODEBASE AGENT:
-   Return a clean summary containing ONLY non-secret IDs:
-   - Stripe Account ID & Mode (Test vs Live)
+4. DASHBOARD CHECKLIST (Verify or remind owner):
+   - Settings -> Checkout & Payment Links -> Public details: set Terms of Service URL = https://dreampathlearning.com/legal/terms (REQUIRED so Checkout Sessions with consent_collection.terms_of_service="required" succeed!).
+   - Settings -> Payments -> Adaptive Pricing: confirm ON.
+
+5. OUTPUT SUMMARY FOR THE DREAMPATH CODEBASE AGENT (non-secret IDs only):
+   - Stripe Account ID & Mode (Sandbox vs Live)
    - STRIPE_PRICE_MONTHLY=price_...
    - STRIPE_PRICE_PASS_3M=price_...
    - STRIPE_PRICE_PASS_6M=price_...
-   - Webhook Endpoint ID & URL confirmation
-   - Confirmation that Adaptive Pricing and Billing Portal are enabled
-   (Remind the owner to paste STRIPE_API_KEY and STRIPE_WEBHOOK_SECRET directly into Vercel Environment Variables — never commit secrets to git.)
+   - Webhook Endpoint ID & URL confirmation (all 6 events enabled)
+   - Billing Portal Configuration ID & Terms URL confirmation
 ```
 
 ---

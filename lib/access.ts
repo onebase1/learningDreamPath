@@ -13,13 +13,17 @@ export interface UserAccessInfo {
 }
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"]);
+const PAST_DUE_GRACE_MS = 3 * 24 * 60 * 60 * 1000; // 3-day grace window during Stripe Smart Retries
 
 /**
  * Single source of truth for whether a signed-in user currently has active paid access.
  *
  * - Teachers always have full access.
- * - Paid plans (MONTHLY, PASS_3M, PASS_6M, or legacy BASIC/PRO/PREMIUM) grant access
- *   only when status is active/trialing AND currentPeriodEnd (if set) is in the future.
+ * - Active/trialing paid plans (MONTHLY, PASS_3M, PASS_6M, or legacy BASIC/PRO/PREMIUM)
+ *   grant access while currentPeriodEnd (if set) is in the future (checked at request time).
+ * - Recurring subscriptions in `past_due` retain a 3-day grace period past currentPeriodEnd
+ *   while Stripe retries payment, then lock automatically.
+ * - Refunded/canceled/unpaid subscriptions lock immediately.
  */
 export async function getUserAccess(userId: string | null | undefined): Promise<UserAccessInfo> {
   if (!userId) {
@@ -54,13 +58,28 @@ export async function getUserAccess(userId: string | null | undefined): Promise<
   const normalizedPlan = (subscription.planId || "FREE").toUpperCase();
   const normalizedStatus = (subscription.status || "").toLowerCase();
   const now = new Date();
+  const isRecurringSub = Boolean(
+    subscription.stripeSubscriptionId &&
+      !subscription.stripeSubscriptionId.startsWith("pass:")
+  );
+
+  const isPaidPlan = PAID_PLAN_IDS.has(normalizedPlan);
   const notExpired =
     !subscription.currentPeriodEnd || subscription.currentPeriodEnd > now;
 
+  // Allow a 3-day grace period on recurring subscriptions in past_due while Stripe Smart Retries run
+  const withinPastDueGrace =
+    normalizedStatus === "past_due" &&
+    isRecurringSub &&
+    Boolean(
+      subscription.currentPeriodEnd &&
+        subscription.currentPeriodEnd.getTime() + PAST_DUE_GRACE_MS > now.getTime()
+    );
+
   const subscriptionActive =
-    PAID_PLAN_IDS.has(normalizedPlan) &&
-    ACTIVE_SUBSCRIPTION_STATUSES.has(normalizedStatus) &&
-    notExpired;
+    isPaidPlan &&
+    ((ACTIVE_SUBSCRIPTION_STATUSES.has(normalizedStatus) && notExpired) ||
+      withinPastDueGrace);
 
   return {
     hasPaidAccess: teacherUser || subscriptionActive,
@@ -68,7 +87,7 @@ export async function getUserAccess(userId: string | null | undefined): Promise<
     planId: subscriptionActive ? normalizedPlan : "FREE",
     status: subscriptionActive ? normalizedStatus : "inactive",
     currentPeriodEnd: subscription.currentPeriodEnd,
-    isRecurring: Boolean(subscription.stripeSubscriptionId),
+    isRecurring: isRecurringSub,
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
   };
 }

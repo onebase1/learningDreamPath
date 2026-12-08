@@ -54,10 +54,13 @@ export default function RefundPolicyPage() {
 
           <div className="prose prose-lg max-w-none">
             <section id="digital-products">
-              <h2 className="text-2xl font-bold text-indigo-950">1. Digital Educational Products</h2>
-              <Card className="my-6 p-6 border-blue-100 shadow-sm">
+              <h2 className="text-2xl font-bold text-indigo-950">1. Digital Educational Products &amp; Immediate Access</h2>
+              <Card className="my-6 p-6 border-blue-100 shadow-sm space-y-3">
                 <p className="text-gray-700">
                   As DreamPath Learning is a digital educational product, we generally cannot offer refunds once you have accessed the course materials.
+                </p>
+                <p className="text-gray-700 text-sm bg-yellow-50 border border-yellow-200 rounded p-3">
+                  <strong>[Draft &mdash; For Owner / Legal Review]:</strong> When purchasing a one-time Exam Pass at checkout, you are asked to expressly consent to immediate digital access and acknowledge that you lose your 14-day statutory right to cancel under the UK Consumer Contracts (Information, Cancellation and Additional Charges) Regulations 2013 once digital access begins. Nothing in this policy affects your statutory rights if digital content is faulty.
                 </p>
               </Card>
             </section>

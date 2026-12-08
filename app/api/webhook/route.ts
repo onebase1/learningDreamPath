@@ -109,13 +109,35 @@ export async function POST(req: Request) {
             Number.isInteger(durationDays) && durationDays > 0 && durationDays <= 730
               ? durationDays
               : 90;
+          const passIdempotencyKey = `pass:${session.id}`;
 
           const now = new Date();
           const existingSub = await db.subscription.findUnique({
             where: { userId },
           });
 
-          // Stack onto remaining active pass window if the user renews early
+          // Idempotency guard: if this exact Checkout Session was already fulfilled, skip
+          if (existingSub?.stripeSubscriptionId === passIdempotencyKey) {
+            break;
+          }
+
+          // If user had an active recurring Monthly Flex subscription, cancel it in Stripe
+          // so they are not double-billed alongside their new Exam Pass.
+          if (
+            existingSub?.stripeSubscriptionId &&
+            !existingSub.stripeSubscriptionId.startsWith("pass:")
+          ) {
+            try {
+              await stripe.subscriptions.cancel(existingSub.stripeSubscriptionId);
+            } catch (cancelErr) {
+              console.warn(
+                "Could not cancel previous recurring subscription during pass upgrade:",
+                cancelErr
+              );
+            }
+          }
+
+          // Stack onto remaining active pass/period window if the user upgrades/renews early
           const baseStart =
             existingSub?.currentPeriodEnd && existingSub.currentPeriodEnd > now
               ? existingSub.currentPeriodEnd
@@ -124,25 +146,34 @@ export async function POST(req: Request) {
             baseStart.getTime() + safeDays * 24 * 60 * 60 * 1000
           );
 
-          await db.subscription.upsert({
-            where: { userId },
-            update: {
-              planId: passPlanId,
-              status: "active",
-              stripeSubscriptionId: null,
-              currentPeriodStart: now,
-              currentPeriodEnd: periodEnd,
-              cancelAtPeriodEnd: true,
-            },
-            create: {
-              userId,
-              planId: passPlanId,
-              status: "active",
-              stripeSubscriptionId: null,
-              currentPeriodStart: now,
-              currentPeriodEnd: periodEnd,
-              cancelAtPeriodEnd: true,
-            },
+          await db.$transaction(async (tx) => {
+            const latest = await tx.subscription.findUnique({
+              where: { userId },
+              select: { stripeSubscriptionId: true },
+            });
+            if (latest?.stripeSubscriptionId === passIdempotencyKey) {
+              return;
+            }
+            await tx.subscription.upsert({
+              where: { userId },
+              update: {
+                planId: passPlanId,
+                status: "active",
+                stripeSubscriptionId: passIdempotencyKey,
+                currentPeriodStart: now,
+                currentPeriodEnd: periodEnd,
+                cancelAtPeriodEnd: true,
+              },
+              create: {
+                userId,
+                planId: passPlanId,
+                status: "active",
+                stripeSubscriptionId: passIdempotencyKey,
+                currentPeriodStart: now,
+                currentPeriodEnd: periodEnd,
+                cancelAtPeriodEnd: true,
+              },
+            });
           });
           break;
         }
@@ -318,6 +349,55 @@ export async function POST(req: Request) {
               cancelAtPeriodEnd,
             },
           });
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as Stripe.Invoice;
+        const stripeSubId =
+          typeof invoice.subscription === "string"
+            ? invoice.subscription
+            : invoice.subscription?.id;
+
+        if (stripeSubId) {
+          // Mark subscription past_due — lib/access.ts grants a 3-day grace window
+          // during Stripe Smart Retries before locking access automatically.
+          await db.subscription.updateMany({
+            where: { stripeSubscriptionId: stripeSubId },
+            data: { status: "past_due" },
+          });
+        }
+        break;
+      }
+
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        // Revoke access immediately on full refund
+        if (charge.amount > 0 && charge.amount_refunded >= charge.amount) {
+          const customerId =
+            typeof charge.customer === "string"
+              ? charge.customer
+              : charge.customer?.id;
+
+          if (customerId) {
+            const stripeCustomer = await db.stripeCustomer.findUnique({
+              where: { stripeCustomerId: customerId },
+              select: { userId: true },
+            });
+
+            if (stripeCustomer) {
+              await db.subscription.updateMany({
+                where: { userId: stripeCustomer.userId },
+                data: {
+                  planId: "FREE",
+                  status: "refunded",
+                  currentPeriodEnd: new Date(),
+                  cancelAtPeriodEnd: false,
+                },
+              });
+            }
+          }
         }
         break;
       }
