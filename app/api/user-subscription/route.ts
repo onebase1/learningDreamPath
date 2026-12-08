@@ -1,20 +1,23 @@
 // File: app/api/user-subscription/route.ts
 import { auth } from "@clerk/nextjs/server";
-import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getUserAccess } from "@/lib/access";
 
 export async function GET() {
   try {
     const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ planId: "FREE" });
-    }
-    const subscription = await db.subscription.findUnique({
-      where: { userId },
+    const access = await getUserAccess(userId);
+
+    return NextResponse.json({
+      planId: access.planId,
+      hasPaidAccess: access.hasPaidAccess,
+      status: access.status,
+      currentPeriodEnd: access.currentPeriodEnd?.toISOString() ?? null,
+      isRecurring: access.isRecurring,
+      cancelAtPeriodEnd: access.cancelAtPeriodEnd,
     });
-    const planId = subscription?.planId || "FREE";
-    return NextResponse.json({ planId });
   } catch (error) {
+    console.error("[USER_SUBSCRIPTION_GET]", error);
     return NextResponse.json(
       { error: "Could not fetch subscription" },
       { status: 500 }

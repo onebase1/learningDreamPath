@@ -1,46 +1,127 @@
 // config/subscription.ts
+
+export type BillingMode = "free" | "subscription" | "payment";
+
+export interface PlanDefinition {
+  id: PlanId;
+  name: string;
+  tagline: string;
+  price: number; // GBP (£)
+  currency: "GBP";
+  billingLabel: string;
+  mode: BillingMode;
+  durationDays: number | null; // null for free or rolling monthly subscription
+  popular?: boolean;
+  ctaLabel: string;
+  features: string[];
+  stripePriceId: string | null;
+}
+
 export const PLANS = {
   FREE: {
-    name: "Free Plan",
+    id: "FREE",
+    name: "Free",
+    tagline: "Try DreamPath before you commit",
     price: 0,
+    currency: "GBP",
+    billingLabel: "forever",
+    mode: "free",
+    durationDays: null,
+    ctaLabel: "Start Free",
     features: [
-      "2 courses per category (10 total)",
-      "Email support",
-      "24-hour access to reading & listening materials",
+      "1 full sample test per OET skill",
+      "Listening, Reading A, Reading B&C & Writing tasters",
+      "Instant automated scoring & answer review",
+      "No credit card required",
     ],
     stripePriceId: null as string | null,
   },
-  BASIC: {
-    name: "Basic Plan",
-    price: 20,
+  MONTHLY: {
+    id: "MONTHLY",
+    name: "Monthly Flex",
+    tagline: "Ideal for 4-week sprints & resits",
+    price: 24,
+    currency: "GBP",
+    billingLabel: "/month",
+    mode: "subscription",
+    durationDays: null,
+    ctaLabel: "Start Monthly Flex",
     features: [
-      "4 courses per category (20 total)",
-      "Priority email support",
-      "24-hour access to all categories except writing",
+      "Unlimited access to all 50+ OET practice courses",
+      "All Reading Part A, Reading B&C, Listening & Writing mocks",
+      "Full answer review & performance analytics",
+      "Cancel anytime — no long-term lock-in",
     ],
-    stripePriceId: process.env.STRIPE_PRICE_BASIC || null,
+    stripePriceId:
+      process.env.STRIPE_PRICE_MONTHLY ||
+      process.env.STRIPE_PRICE_BASIC ||
+      null,
   },
-  PRO: {
-    name: "Pro Plan",
-    price: 30,
+  PASS_3M: {
+    id: "PASS_3M",
+    name: "3-Month Exam Pass",
+    tagline: "Built for the standard 60–90 day OET window",
+    price: 59,
+    currency: "GBP",
+    billingLabel: "one-time · 90 days",
+    mode: "payment",
+    durationDays: 90,
+    popular: true,
+    ctaLabel: "Get 3-Month Pass",
     features: [
-      "6 courses per category (30 total)",
-      "Full analytics & answers provided",
-      "24-hour access to all categories",
+      "Full 90-day unlimited access to all OET courses",
+      "One-time payment — zero auto-renewal",
+      "Save 18% vs 3 months of Monthly Flex (£19.67/mo)",
+      "All Reading, Listening, Writing & Speaking practice tests",
+      "Instant scoring, progress tracking & full review mode",
     ],
-    stripePriceId: process.env.STRIPE_PRICE_PRO || null,
+    stripePriceId:
+      process.env.STRIPE_PRICE_PASS_3M ||
+      process.env.STRIPE_PRICE_PRO ||
+      null,
   },
-  PREMIUM: {
-    name: "Premium Plan",
-    price: 45,
+  PASS_6M: {
+    id: "PASS_6M",
+    name: "6-Month Complete Pass",
+    tagline: "Best value for thorough preparation",
+    price: 99,
+    currency: "GBP",
+    billingLabel: "one-time · 180 days",
+    mode: "payment",
+    durationDays: 180,
+    ctaLabel: "Get 6-Month Pass",
     features: [
-      "Unlimited courses",
-      "Dedicated support line",
-      "All new updates included",
-      "24-hour access to everything, including speaking/writing feedback",
+      "Full 180-day unlimited access to all OET courses",
+      "One-time payment — zero auto-renewal",
+      "Save 31% vs Monthly Flex (£16.50/mo)",
+      "All Reading, Listening, Writing & Speaking practice tests",
+      "Priority email support & all new test releases included",
     ],
-    stripePriceId: process.env.STRIPE_PRICE_PREMIUM || null,
+    stripePriceId:
+      process.env.STRIPE_PRICE_PASS_6M ||
+      process.env.STRIPE_PRICE_PREMIUM ||
+      null,
   },
-};
+} as const;
 
 export type PlanId = keyof typeof PLANS;
+
+export const PLAN_LIST: PlanDefinition[] = [
+  PLANS.FREE,
+  PLANS.MONTHLY,
+  PLANS.PASS_3M,
+  PLANS.PASS_6M,
+] as unknown as PlanDefinition[];
+
+/**
+ * Paid plan IDs recognized across current (MONTHLY / PASS_3M / PASS_6M)
+ * and legacy (BASIC / PRO / PREMIUM) Subscription rows.
+ */
+export const PAID_PLAN_IDS = new Set<string>([
+  "MONTHLY",
+  "PASS_3M",
+  "PASS_6M",
+  "BASIC",
+  "PRO",
+  "PREMIUM",
+]);

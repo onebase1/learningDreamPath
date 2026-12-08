@@ -4,6 +4,29 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 008 — GBP Pricing Strategy, Unified `Course.planTier` Gating, Stripe Checkout/Pass Fulfillment & Stripe Agent Setup Brief
+- **Date:** 2026-12-08
+- **Agent:** Antigravity + 3 parallel market/economics research agents + 2 parallel `wave-worker` subagents
+- **Branch:** `master`
+- **Summary of Changes:**
+  - **Market Research & Stripe Setup Brief (`docs/STRIPE_SETUP_BRIEF.md`):**
+    - Benchmarked 10+ OET & AI exam-prep competitors (E2, Benchmark, Swoosh, SLC UK, OET Online, Official OET, PrepEx.ai, APEUni, AlfaPTE, Engnovate, LingoLeap, TestGlider), analyzed DreamPath's 63-course catalog & OpenAI COGS (~£0.75/active user/mo), and documented UK VAT / Stripe Adaptive Pricing considerations for Onebase Group Ltd.
+    - Created a ready-to-paste Stripe Agent Setup Brief in [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md) for provisioning the dedicated DreamPath Learning Stripe account (separate from InStay `acct_1NhIPVIE0P1DhXlF`).
+  - **Canonical GBP Pricing Ladder & Live Stripe Checkout:**
+    - Replaced legacy USD/placeholder tiers in `config/subscription.ts` with GBP (£): **Free (£0)**, **Monthly Flex (£24/mo recurring)**, **3-Month Exam Pass (£59 one-time · 90 days, Most Popular)**, and **6-Month Complete Pass (£99 one-time · 180 days)**.
+    - Wired `app/(main)/(routes)/subscription/_components/pricing-cards.tsx` directly to `PLAN_LIST`, `POST /api/subscription`, and `POST /api/subscription/portal` (current plan indicator, expiry date, Manage Billing button, signed-out sign-in redirects).
+    - Upgraded `app/api/subscription/route.ts` (`GET` + `POST` supporting both `mode: "subscription"` and `mode: "payment"` with `STRIPE_PRICE_{MONTHLY,PASS_3M,PASS_6M}` and GBP `price_data` fallback) and `app/api/webhook/route.ts` (idempotent 90d/180d Exam Pass fulfillment stacking onto existing active pass windows).
+    - Switched `lib/format.ts` and teacher course columns to `en-GB / GBP` (`£`); hid `/credits` from `sidebar-routes.tsx` for v1 (reserved for Phase 2 human/AI add-ons).
+  - **Unified Access Gating & AI Cost Protection:**
+    - Created single source of truth `lib/access.ts` (`getUserAccess`, `canAccessCourse`, `canAccessCourseTier`, `hasActivePaidAccess`) enforcing `status in ("active", "trialing")` and non-expired `currentPeriodEnd` (teachers always unlocked).
+    - Wired unified gating into `actions/get-courses.ts`, `actions/get-dashboard-courses.ts`, `app/(course)/courses/[courseId]/page.tsx`, direct chapter URLs (`chapters/[chapterId]/page.tsx`), `course-sidebar.tsx`, and `/api/user-subscription`.
+    - Protected OpenAI speaking/TTS endpoints (`speaking-feedback`, `roleplay-stream`, `tts`) behind `hasActivePaidAccess(userId)` (`403` for free accounts) and added `max_tokens` caps (`500` on `roleplay-stream`, `1500` on `interview`).
+  - **Database Catalog Alignment (`scripts/assign-course-tiers.ts`):**
+    - Backed up affected rows to gitignored `scripts/backups/`, unpublished **4** empty 0-question/0-chapter stub courses, kept **5** flagship `FREE` sample courses (1 per playable skill: Reading A, Reading B&C, Listening Nursing Mock 1, Listening Medicine Mock 6, Writing), and set **54** playable courses to `PRO`.
+- **Verification:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), deployed to Production (`https://dreampathlearning.com`), and verified live with both public (11/11) and signed-in (4/4) Playwright E2E suites.
+
+---
+
 ## Checkpoint 007 — CRITICAL Fix: Listening Part B & Reading Question Ordering Mismatch
 - **Date:** 2026-12-08
 - **Agent:** Antigravity

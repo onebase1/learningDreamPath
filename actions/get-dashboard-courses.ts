@@ -2,6 +2,7 @@
 
 import { Category, Chapter, Course } from "@prisma/client";
 import { db } from "@/lib/db";
+import { canAccessCourseTier, getUserAccess } from "@/lib/access";
 
 type CourseWithProgressWithCategory = Course & {
   category: Category;
@@ -15,36 +16,12 @@ type DashboardCourses = {
   coursesInProgress: CourseWithProgressWithCategory[];
 };
 
-function applyBasicPlanLimits(
-  courses: CourseWithProgressWithCategory[],
-  maxPerCategory: number = 2
-): void {
-  const categoryCounts: Record<string, number> = {};
-  courses.forEach((course) => {
-    if (course.category) {
-      const catId = course.category.id;
-      if (!categoryCounts[catId]) {
-        categoryCounts[catId] = 0;
-      }
-      if (categoryCounts[catId] < maxPerCategory) {
-        course.locked = false;
-        categoryCounts[catId]++;
-      } else {
-        course.locked = true;
-      }
-    } else {
-      course.locked = false;
-    }
-  });
-}
-
 export const getDashboardCourses = async (
   userId: string
 ): Promise<DashboardCourses> => {
   try {
-    // 1) Check subscription (allow free access for new users)
-    const subscription = await db.subscription.findUnique({ where: { userId } });
-    const userPlan = subscription?.planId?.toLowerCase() || 'free';
+    // 1) Resolve unified user access state
+    const access = await getUserAccess(userId);
 
     // 2) Fetch courses where user has some progress
     //    (meaning at least one chapter has userProgress for this user).
@@ -64,8 +41,9 @@ export const getDashboardCourses = async (
     })) as CourseWithProgressWithCategory[];
 
     // Collect all chapter IDs across these courses
-    const allChapterIds = courses
-      .flatMap((c) => c.chapters.map((ch) => ch.id));
+    const allChapterIds = courses.flatMap((c) =>
+      c.chapters.map((ch) => ch.id)
+    );
 
     // 3) Bulk fetch userProgress for all those chapters (where isCompleted = true).
     const completedRows = await db.userProgress.findMany({
@@ -79,7 +57,7 @@ export const getDashboardCourses = async (
     // Make a set of completed chapterIds
     const completedSet = new Set(completedRows.map((row) => row.chapterId));
 
-    // 4) Compute progress for each course
+    // 4) Compute progress and unified planTier lock state for each course
     for (const course of courses) {
       const totalChapters = course.chapters.length;
       let completedCount = 0;
@@ -91,17 +69,10 @@ export const getDashboardCourses = async (
       course.progress = totalChapters
         ? (completedCount / totalChapters) * 100
         : 0;
-      course.locked = false; // We'll apply plan logic next
+      course.locked = !canAccessCourseTier(access, course.planTier);
     }
 
-    // 5) Apply plan-limiting
-    if (userPlan === "basic") {
-      applyBasicPlanLimits(courses, 2);
-    } else {
-      courses.forEach((course) => (course.locked = false));
-    }
-
-    // 6) Split into completed vs. in-progress
+    // 5) Split into completed vs. in-progress
     const completedCourses = courses.filter((c) => c.progress === 100);
     const coursesInProgress = courses.filter((c) => (c.progress ?? 0) < 100);
 

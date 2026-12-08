@@ -9,26 +9,19 @@ import {
   Mail,
   AlertCircle,
   CreditCard,
-  Coins,
-  Users
+  Users,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SidebarItem } from "./sidebar-item";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 
-const planOrder: Record<string, number> = {
-  free: 1,
-  basic: 2,
-  pro: 3,
-  premium: 4,
-};
-
 const guestRoutes = [
   { icon: Layout, label: "Dashboard", href: "/" },
   { icon: Users, label: "Browse by Profession", href: "/browse" },
   { icon: Compass, label: "Search Courses", href: "/search" },
-  { icon: Coins, label: "Credits", href: "/credits" },
+  // Reserved for Phase 2 human/AI add-ons — route /credits remains available
+  // { icon: Coins, label: "Credits", href: "/credits" },
 ];
 const teacherRoutes = [
   { icon: List, label: "Courses", href: "/teacher/courses" },
@@ -47,27 +40,38 @@ export const SidebarRoutes = () => {
   const isTeacherPage = pathname?.includes("/teacher");
   const routes = isTeacherPage ? teacherRoutes : guestRoutes;
 
-  const [userPlan, setUserPlan] = useState<string>("free");
+  const [hasPaidAccess, setHasPaidAccess] = useState<boolean>(false);
 
-  // Fetch plan on client side
+  // Fetch access status on client side
   useEffect(() => {
     if (!userId) {
       return;
     }
+
+    let cancelled = false;
+
     (async () => {
       try {
         const res = await fetch("/api/user-subscription");
         if (!res.ok) throw new Error("Failed to fetch subscription");
         const data = await res.json();
-        setUserPlan(data.planId?.toLowerCase() || "free");
+        if (!cancelled) {
+          setHasPaidAccess(Boolean(data.hasPaidAccess));
+        }
       } catch {
-        setUserPlan("free");
+        if (!cancelled) {
+          setHasPaidAccess(false);
+        }
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
-  const effectivePlan = userId ? userPlan : "free";
-  const needsUpgrade = planOrder[effectivePlan] < planOrder["premium"];
+  const effectiveHasPaidAccess = userId ? hasPaidAccess : false;
+  const needsUpgrade = !effectiveHasPaidAccess;
 
   return (
     <div className="flex flex-col w-full h-full">

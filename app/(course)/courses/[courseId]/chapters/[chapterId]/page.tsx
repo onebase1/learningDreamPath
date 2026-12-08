@@ -7,6 +7,7 @@ import { Banner } from "@/components/banner";
 import ChapterContent from "./_components/ChapterContent";
 
 import { db } from "@/lib/db";
+import { canAccessCourse } from "@/lib/access";
 
 const ChapterIdPage = async ({
   params,
@@ -40,6 +41,11 @@ const ChapterIdPage = async ({
 
   if (!chapter || !course) {
     return redirect("/");
+  }
+
+  const hasAccess = await canAccessCourse(userId, course.planTier);
+  if (!hasAccess) {
+    return redirect("/subscription");
   }
 
   const courseChapters = await db.chapter.findMany({

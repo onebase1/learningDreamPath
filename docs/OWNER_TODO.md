@@ -18,39 +18,24 @@
   1. Open [Vercel Project Settings → Git](https://vercel.com/baserabtinternetcs-projects/dreampath-lms-platform/settings/git) and change **Production Branch** from `main` to `master`.
   2. *(Optional)* Update local Vercel CLI via `npm i -g vercel@latest` (currently `48.10.5` vs `68.7.0`).
 
-### `[ ]` 3. Stripe Setup: Test Webhook + Credit Pack Price IDs + Separate Live Account Before Launch (Billing — High)
-- **Current state (verified 2026-12-08):**
-  - Vercel (`Production`, `Preview`, `Development`) and local `.env` currently use **TEST keys** (`STRIPE_API_KEY=sk_test_...`) from shared account **`acct_1NhIPVIE0P1DhXlF`** (GB / `gbp`), which also holds InStay monthly plans (`$99`/`$249`/`$499`).
-  - `STRIPE_PRICE_BASIC` / `STRIPE_PRICE_PRO` / `STRIPE_PRICE_PREMIUM` in `config/subscription.ts` are for **monthly subscriptions** (keep unset until pricing model & currency are decided in item #5).
-  - Credit packs already use **`STRIPE_PRICE_CREDITS_BASIC` / `STRIPE_PRICE_CREDITS_STANDARD` / `STRIPE_PRICE_CREDITS_PREMIUM`** in `lib/credit-service.ts`.
-  - **Missing webhook:** `acct_1NhIPVIE0P1DhXlF` has no webhook pointing to `dreampathlearning.com` (only `base44.app` and legacy `learning.oasisdreampath.co.uk/webhook`).
-- **Action needed (Test Mode — for testing `/credits` now):**
-  1. Add test Credit Pack Price IDs to Vercel + `.env`:
-     - `STRIPE_PRICE_CREDITS_BASIC=price_1QiUsaIE0P1DhXlFiwn1W3KL` (`$29.99`, 1,000 credits)
-     - `STRIPE_PRICE_CREDITS_STANDARD=price_1QiUwnIE0P1DhXlF4vgoAMwh` (`$79.99`, 3,000 credits)
-     - `STRIPE_PRICE_CREDITS_PREMIUM=price_1QiUyEIE0P1DhXlFLKmE2P85` (`$119.99`, 5,000 credits)
-  2. In Stripe Test Mode (`acct_1NhIPVIE0P1DhXlF`), add webhook endpoint **`https://dreampathlearning.com/api/webhook`** listening to:
-     - `checkout.session.completed`
-     - `customer.subscription.created`
-     - `customer.subscription.updated`
-     - `customer.subscription.deleted`
-  3. Update `STRIPE_WEBHOOK_SECRET` in Vercel + `.env` to the new endpoint's `whsec_...` signing secret.
-- **Action needed (Before Public Launch — Separate Live Stripe Account):**
-  1. Create a **separate live Stripe account** dedicated to DreamPath under the chosen company (likely **Onebase Group Ltd**) so DreamPath is isolated from InStay (`acct_1NhIPVIE0P1DhXlF`).
-  2. Create live Prices (credit packs and/or subscriptions in the chosen currency), configure the live webhook (`https://dreampathlearning.com/api/webhook`), and swap Vercel Production to the new account's `STRIPE_API_KEY` (`sk_live_...`), `STRIPE_WEBHOOK_SECRET`, and live `STRIPE_PRICE_*` IDs.
+### `[ ]` 3. Dedicated DreamPath Stripe Account (Onebase Group Ltd) + GBP Price IDs & Webhook (Billing — High)
+- **Current state (2026-12-08):**
+  - App code is now updated to the canonical **GBP (£)** ladder (`Free £0`, `Monthly Flex £24/mo`, `3-Month Exam Pass £59 / 90d`, `6-Month Complete Pass £99 / 180d`) in `config/subscription.ts` with `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_PASS_3M`, and `STRIPE_PRICE_PASS_6M` (plus inline GBP `price_data` fallback for Test Mode).
+  - Vercel currently still holds TEST keys from InStay's shared account (`acct_1NhIPVIE0P1DhXlF`).
+- **Action needed (see full ready-to-paste Stripe Agent Brief in [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md)):**
+  1. Create a **separate Stripe account** for **DreamPath Learning** under **Onebase Group Ltd** (UK, GBP), enable **Stripe Adaptive Pricing** (0% merchant FX fee), and review UK VAT / EU Non-Union OSS / India OIDAR with your accountant.
+  2. Hand the prompt in [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md) §4 to your Stripe-enabled agent to provision all 3 GBP Products/Prices, the `https://dreampathlearning.com/api/webhook` endpoint (4 events), and the Customer Billing Portal (first in Test Mode, then Live Mode).
+  3. Paste the new account's `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET`, and non-secret `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_PASS_3M`, `STRIPE_PRICE_PASS_6M` into Vercel Environment Variables + local `.env`.
 
 ### `[ ]` 4. (Optional) Configure Upstash Redis for Distributed Rate Limiting (Production Hardening)
 - **Context:** `T-07` upgraded `lib/rate-limit.ts` to support Upstash Redis REST API with automatic in-memory fallback.
 - **Action needed:** When ready for multi-instance serverless rate limiting on Vercel, create a free Upstash Redis DB and add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to Vercel.
 
-### `[ ]` 5. Pricing & Currency Consistency + Review Draft Refund Policy (Product / Legal — High)
-- **Context:** Several pricing, currency, and expiry inconsistencies exist across the app for UK-registered **Dreampath Ltd** (Company Number: `15237404`):
-  - **Currency mismatch:** `/legal/terms` specifies **GBP (inc. VAT)**, whereas `/credits` displays USD (`$29.99` / `$79.99` / `$119.99`), `/subscription` hardcodes USD (`$0` / `$99` / `$269` / `Custom`) with unwired buttons, and `config/subscription.ts` defines USD (`$0` / `$20` / `$30` / `$45`).
-  - **Credit expiry mismatch:** `/credits` states **30 / 60 / 90-day** credit expiry, while `/legal/terms` states unused credits expire after **12 months**.
-  - **Draft Refund Policy:** `/legal/refund` is currently published with a **"Draft — Pending Owner Review"** notice reflecting only the existing FAQ wording.
+### `[ ]` 5. Approve Final `/legal/refund` Copy & Confirm GBP Launch Prices (Legal / Product — Medium)
+- **Context:** The app now uses unified **GBP (£)** pricing (`£0` Free / `£24/mo` Monthly Flex / `£59` 3-Month Exam Pass / `£99` 6-Month Complete Pass) matching `/legal/terms` (GBP inc. VAT), and `/credits` is hidden from the v1 sidebar (reserved for Phase 2 add-ons).
 - **Action needed:**
-  1. Confirm the canonical currency (GBP vs USD), subscription tier prices, credit pack prices, and credit expiry policy so UI pages, `config/subscription.ts`, Stripe Prices, and `/legal/terms` all align.
-  2. Review and approve final legal wording for `/legal/refund`, then remove the draft banner.
+  1. Review and approve final legal wording for `/legal/refund` (currently marked **"Draft — Pending Owner Review"**) and update company entity name in `/legal/terms` & `/legal/refund` if switching from Dreampath Ltd to **Onebase Group Ltd**.
+  2. Confirm you are happy with the £24 / £59 / £99 launch prices before running the Stripe Agent Brief in Live Mode.
 
 ### `[ ]` 6. Configure Clerk Development Keys for Vercel Preview Deployments (Deployment / Auth — Medium)
 - **Context:** Vercel Preview deployments (`*.vercel.app`) currently fail Clerk sign-in because the Vercel **Preview** environment inherits the production `pk_live_...` key, which Clerk locks strictly to `dreampathlearning.com`.

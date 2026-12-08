@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { hasActivePaidAccess } from '@/lib/access';
 import { aiRateLimit } from '@/lib/rate-limit';
 
 const MAX_MESSAGES = 30;
@@ -11,6 +12,13 @@ export async function POST(req: Request) {
     const { userId } = await auth();
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
+    }
+
+    if (!(await hasActivePaidAccess(userId))) {
+      return NextResponse.json(
+        { error: "An active DreamPath plan is required for AI roleplay." },
+        { status: 403 }
+      );
     }
 
     const rateLimitResponse = await aiRateLimit(req, userId);
@@ -63,6 +71,7 @@ export async function POST(req: Request) {
       ],
       stream: true,
       temperature: 0.7,
+      max_tokens: 500,
     });
 
     const encoder = new TextEncoder();

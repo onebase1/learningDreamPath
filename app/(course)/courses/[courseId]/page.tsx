@@ -1,13 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-
-const planOrder: Record<string, number> = {
-  free: 1,
-  basic: 2,
-  pro: 3,
-  premium: 4,
-};
+import { canAccessCourse } from "@/lib/access";
 
 export default async function CourseIdPage({
   params,
@@ -40,15 +34,8 @@ export default async function CourseIdPage({
     return redirect("/search");
   }
 
-  // If no subscription => user is "free"
-  const subscription = await db.subscription.findUnique({ where: { userId } });
-  const userPlan = (subscription?.planId ?? "FREE").toLowerCase(); 
-  // If your subscription table uses "FREE", "BASIC", etc.
-
-  // Convert from enum "FREE" to "free"
-  const courseTier = (course.planTier ?? "FREE").toLowerCase(); 
-  // Now we can index into planOrder
-  if (planOrder[userPlan] < planOrder[courseTier]) {
+  const hasAccess = await canAccessCourse(userId, course.planTier);
+  if (!hasAccess) {
     return redirect("/subscription");
   }
 

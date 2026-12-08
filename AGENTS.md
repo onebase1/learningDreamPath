@@ -9,7 +9,7 @@ This file is the canonical guide for AI coding agents working on the DreamPath L
 **DreamPath Learning** (`https://dreampathlearning.com`) is a Next.js App Router LMS built for **OET (Occupational English Test)** preparation for healthcare professionals (Nursing, Medicine, Veterinary, Pharmacy, Physiotherapy). It originated from Antonio Erdeljac's LMS template and was extended with:
 - Profession-based onboarding and course filtering (`Course.targetProfession`, `User.profession`)
 - OET test modules: Listening (fill-in-the-blank + audio), Reading A/B/C (PDF viewer + MCQ), Writing (timed essay + email export), and Speaking (audio recording + OpenAI Whisper STT + GPT streaming roleplay feedback)
-- Subscription tiers (`FREE`, `BASIC`, `PRO`, `PREMIUM`) and one-time course checkout via Stripe
+- Subscription & Exam Pass billing in GBP (`FREE £0`, `MONTHLY £24/mo`, `PASS_3M £59/90d`, `PASS_6M £99/180d`) via Stripe, gated uniformly by `lib/access.ts` + `Course.planTier` (see `docs/STRIPE_SETUP_BRIEF.md`)
 - Teacher studio, beta waitlist, feedback collection, and admin analytics
 
 ## 2. Tech Stack & Key Services

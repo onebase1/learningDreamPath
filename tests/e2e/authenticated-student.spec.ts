@@ -69,10 +69,11 @@ test.describe.serial('Authenticated Student Verification', () => {
       await clerkSetup();
     }
 
-    // Find a published Reading course that has a chapter with a pdfUrl for the PDF viewer test
+    // Find a published FREE Reading course that has a chapter with a pdfUrl for the PDF viewer test
     const readingWithPdf = await db.course.findFirst({
       where: {
         isPublished: true,
+        planTier: 'FREE',
         targetProfession: { in: ['nursing', 'all'] },
         chapters: {
           some: {
@@ -117,10 +118,11 @@ test.describe.serial('Authenticated Student Verification', () => {
         },
       });
 
-      // Seed 100% completion on one free Nursing course to verify the "Review" button live
+      // Seed 100% completion on one FREE Nursing course to verify the "Review" button live
       const sampleFreeCourse = await db.course.findFirst({
         where: {
           isPublished: true,
+          planTier: 'FREE',
           targetProfession: { in: ['nursing', 'all'] },
           chapters: { some: { isPublished: true } },
         },
@@ -289,8 +291,12 @@ test.describe.serial('Authenticated Student Verification', () => {
     await expect(page.locator('[data-testid="pricing-section"]')).toBeVisible();
     // Dashboard sidebar items (rendered as buttons) should be visible when signed in
     await expect(page.getByRole('button', { name: 'Search Courses' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Credits' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Browse by Profession' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dashboard' })).toBeVisible();
+    // Verify canonical GBP pricing ladder renders
+    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£24');
+    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£59');
+    await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£99');
 
     console.log('✅ /subscription renders consistent dashboard sidebar when signed in');
   });

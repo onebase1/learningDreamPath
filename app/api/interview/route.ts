@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       response_format: { type: "json_object" },
+      max_tokens: 1500,
       messages: [
         {
           role: 'system',

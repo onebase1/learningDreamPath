@@ -5,6 +5,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { PLANS, type PlanId } from "@/config/subscription";
+import { getUserAccess } from "@/lib/access";
+
+export async function GET() {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const access = await getUserAccess(userId);
+    return NextResponse.json({
+      ...access,
+      currentPeriodEnd: access.currentPeriodEnd?.toISOString() ?? null,
+    });
+  } catch (error) {
+    console.error("Subscription GET error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch subscription status" },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,8 +61,8 @@ export async function POST(req: NextRequest) {
       process.env.BASE_URL ||
       new URL(req.url).origin;
 
-    // For free plan: cancel active Stripe subscription at period end if one exists
-    if (plan.price === 0) {
+    // For FREE plan: cancel active recurring Stripe subscription at period end if one exists
+    if (plan.mode === "free") {
       const existing = await db.subscription.findUnique({
         where: { userId },
       });
@@ -110,18 +131,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: `${baseUrl}/` });
     }
 
-    // Verify Stripe price ID environment variable is configured
-    if (!plan.stripePriceId) {
-      return NextResponse.json(
-        {
-          error:
-            "Subscription billing for this plan is not yet configured. Please contact support.",
-        },
-        { status: 503 }
-      );
-    }
-
-    // Reuse or create Stripe customer so the Billing Portal works for subscribers
+    // Reuse or create Stripe customer so the Billing Portal & invoices work cleanly
     let stripeCustomer = await db.stripeCustomer.findUnique({
       where: { userId },
       select: { stripeCustomerId: true },
@@ -147,17 +157,69 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // For paid plans: create a Stripe Checkout session with subscription metadata
+    // One-time Exam Pass checkout (90-day PASS_3M or 180-day PASS_6M)
+    if (plan.mode === "payment") {
+      const durationDays = plan.durationDays ?? 90;
+      const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
+        plan.stripePriceId
+          ? [{ price: plan.stripePriceId, quantity: 1 }]
+          : [
+              {
+                quantity: 1,
+                price_data: {
+                  currency: "gbp",
+                  product_data: {
+                    name: `DreamPath ${plan.name}`,
+                    description: `${durationDays} days unlimited access to DreamPath OET courses (no auto-renewal)`,
+                  },
+                  unit_amount: Math.round(plan.price * 100),
+                },
+              },
+            ];
+
+      const session = await stripe.checkout.sessions.create({
+        customer: stripeCustomer.stripeCustomerId,
+        payment_method_types: ["card"],
+        mode: "payment",
+        line_items: lineItems,
+        metadata: {
+          type: "exam_pass",
+          userId,
+          planId: typedPlanId,
+          durationDays: String(durationDays),
+        },
+        success_url: `${baseUrl}/?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/subscription`,
+      });
+
+      return NextResponse.json({ url: session.url });
+    }
+
+    // Recurring Monthly Flex subscription checkout
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
+      plan.stripePriceId
+        ? [{ price: plan.stripePriceId, quantity: 1 }]
+        : [
+            {
+              quantity: 1,
+              price_data: {
+                currency: "gbp",
+                recurring: { interval: "month" },
+                product_data: {
+                  name: `DreamPath ${plan.name}`,
+                  description:
+                    "Unlimited access to all DreamPath OET practice courses. Cancel anytime.",
+                },
+                unit_amount: Math.round(plan.price * 100),
+              },
+            },
+          ];
+
     const session = await stripe.checkout.sessions.create({
       customer: stripeCustomer.stripeCustomerId,
       payment_method_types: ["card"],
       mode: "subscription",
-      line_items: [
-        {
-          price: plan.stripePriceId,
-          quantity: 1,
-        },
-      ],
+      line_items: lineItems,
       metadata: {
         userId,
         planId: typedPlanId,

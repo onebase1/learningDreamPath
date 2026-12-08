@@ -95,6 +95,58 @@ export async function POST(req: Request) {
           }
         }
 
+        const isExamPass =
+          session.metadata?.type === "exam_pass" &&
+          session.mode === "payment" &&
+          Boolean(userId) &&
+          Boolean(session.metadata?.planId);
+
+        if (isExamPass && userId) {
+          const passPlanId = session.metadata!.planId;
+          const rawDays = session.metadata?.durationDays;
+          const durationDays = rawDays ? Number.parseInt(rawDays, 10) : 90;
+          const safeDays =
+            Number.isInteger(durationDays) && durationDays > 0 && durationDays <= 730
+              ? durationDays
+              : 90;
+
+          const now = new Date();
+          const existingSub = await db.subscription.findUnique({
+            where: { userId },
+          });
+
+          // Stack onto remaining active pass window if the user renews early
+          const baseStart =
+            existingSub?.currentPeriodEnd && existingSub.currentPeriodEnd > now
+              ? existingSub.currentPeriodEnd
+              : now;
+          const periodEnd = new Date(
+            baseStart.getTime() + safeDays * 24 * 60 * 60 * 1000
+          );
+
+          await db.subscription.upsert({
+            where: { userId },
+            update: {
+              planId: passPlanId,
+              status: "active",
+              stripeSubscriptionId: null,
+              currentPeriodStart: now,
+              currentPeriodEnd: periodEnd,
+              cancelAtPeriodEnd: true,
+            },
+            create: {
+              userId,
+              planId: passPlanId,
+              status: "active",
+              stripeSubscriptionId: null,
+              currentPeriodStart: now,
+              currentPeriodEnd: periodEnd,
+              cancelAtPeriodEnd: true,
+            },
+          });
+          break;
+        }
+
         const isCreditPurchase =
           session.metadata?.type === "credit_purchase" ||
           (session.mode === "payment" &&

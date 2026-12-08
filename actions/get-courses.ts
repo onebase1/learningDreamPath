@@ -1,6 +1,7 @@
 // File: /actions/get-courses.ts
 import { Category, Course } from "@prisma/client";
 import { db } from "@/lib/db";
+import { canAccessCourseTier, getUserAccess } from "@/lib/access";
 
 type CourseWithProgressWithCategory = Course & {
   category: Category | null;
@@ -16,24 +17,14 @@ type GetCoursesParams = {
   profession?: string;
 };
 
-// For plan-limiting (2 free per category, etc.)
-const planLimits: Record<string, number> = {
-  free: 2,    
-  basic: 4,
-  pro: 6,
-  premium: 999999,
-};
-
 export const getCourses = async ({
   userId,
   title,
   categoryId,
   profession,
 }: GetCoursesParams): Promise<CourseWithProgressWithCategory[]> => {
-  // 1) Check subscription OR default to 'free'
-  const subscription = await db.subscription.findUnique({ where: { userId } });
-  const userPlan = subscription?.planId.toLowerCase() || "free";
-  const maxPerCategory = planLimits[userPlan] ?? 0;
+  // 1) Resolve unified user access state
+  const access = await getUserAccess(userId);
 
   // 2) Determine which profession to filter by
   let targetProfession = profession;
@@ -41,7 +32,7 @@ export const getCourses = async ({
     // If no profession specified, get user's profession
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { profession: true }
+      select: { profession: true },
     });
     targetProfession = user?.profession ?? undefined;
   }
@@ -53,13 +44,15 @@ export const getCourses = async ({
       ...(title ? { title: { contains: title } } : {}),
       ...(categoryId ? { categoryId } : {}),
       // Filter by profession if specified (use Course.targetProfession)
-      ...(targetProfession && targetProfession !== 'all' ? {
-        OR: [
-          { targetProfession: targetProfession },
-          { targetProfession: "all" },
-          { targetProfession: null }, // Legacy courses without profession set
-        ]
-      } : {}),
+      ...(targetProfession && targetProfession !== "all"
+        ? {
+            OR: [
+              { targetProfession: targetProfession },
+              { targetProfession: "all" },
+              { targetProfession: null }, // Legacy courses without profession set
+            ],
+          }
+        : {}),
     },
     include: {
       category: true,
@@ -71,7 +64,7 @@ export const getCourses = async ({
     orderBy: { createdAt: "asc" },
   });
 
-  // 3) Collect all published chapter IDs from these courses (for a single userProgress query)
+  // 4) Collect all published chapter IDs from these courses (for a single userProgress query)
   //    Also build a map: courseId -> arrayOfChapterIds
   const courseChaptersMap = new Map<string, string[]>();
   for (const c of courses) {
@@ -91,8 +84,8 @@ export const getCourses = async ({
         in: Array.from(
           // Flatten all chapter IDs from all courses
           courseChaptersMap.values()
-        ).flat()
-      }
+        ).flat(),
+      },
     },
     select: {
       chapterId: true,
@@ -100,12 +93,14 @@ export const getCourses = async ({
   });
 
   // 6) Build a set of completedChapterIds for fast lookup
-  const completedChaptersSet = new Set(completedProgressRows.map((row) => row.chapterId));
+  const completedChaptersSet = new Set(
+    completedProgressRows.map((row) => row.chapterId)
+  );
 
-  // 7) Calculate progress for each course in a single pass
+  // 7) Calculate progress and unified planTier lock state for each course in a single pass
   const result: CourseWithProgressWithCategory[] = courses.map((course) => {
     const chapterIds = courseChaptersMap.get(course.id) || [];
-    
+
     // Count how many are in completedChaptersSet
     let completedCount = 0;
     for (const chId of chapterIds) {
@@ -120,24 +115,9 @@ export const getCourses = async ({
     return {
       ...course,
       progress: progressPercentage,
-      locked: false, // we set locked later
+      locked: !canAccessCourseTier(access, course.planTier),
     };
   });
-
-  // 8) Apply plan-limiting logic (2 free per category, 4 for basic, etc.)
-  const categoryCounts: Record<string, number> = {};
-  for (const c of result) {
-    const catId = c.category?.id || "no-category";
-    if (!categoryCounts[catId]) {
-      categoryCounts[catId] = 0;
-    }
-    if (categoryCounts[catId] < maxPerCategory) {
-      c.locked = false;
-      categoryCounts[catId]++;
-    } else {
-      c.locked = true;
-    }
-  }
 
   return result;
 };
