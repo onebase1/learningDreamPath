@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { Lock } from "lucide-react";
+import { CourseImage } from "@/components/course-image";
 
 // Minimal type
 interface CourseItem {
@@ -31,21 +31,13 @@ export function CourseCard({ course }: Props) {
 
   return (
     <div className="relative border rounded-lg overflow-hidden bg-white">
-      {/* If you have an imageUrl in your DB: */}
-      {course.imageUrl ? (
-        <div className="relative aspect-video">
-          <Image
-            src={course.imageUrl}
-            alt={course.title}
-            fill
-            className="object-cover"
-          />
-        </div>
-      ) : (
-        <div className="aspect-video flex items-center justify-center bg-gray-200 text-gray-500">
-          No Image
-        </div>
-      )}
+      <div className="relative aspect-video overflow-hidden">
+        <CourseImage
+          src={course.imageUrl}
+          alt={course.title}
+          fallbackLabel={course.category?.name || course.title}
+        />
+      </div>
 
       <div className="p-4">
         <h3 className="text-lg font-semibold mb-2 line-clamp-2">

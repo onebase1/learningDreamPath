@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { db } from '../../lib/db';
 
 // Test configuration
 const TEST_BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3006';
@@ -162,5 +163,90 @@ test.describe('Core Functionality Tests', () => {
     await expect(pricingSection).toBeVisible();
     
     console.log('✅ Responsive design works on mobile viewport');
+  });
+
+  test('Internal footer links return no 404s', async ({ page }) => {
+    console.log('🧪 Crawling internal footer links for 404s...');
+
+    const pagesWithFooters = ['/landing', '/about', '/legal/terms'];
+    const internalLinks = new Set<string>(['/legal/refund', '/dashboard']);
+
+    for (const route of pagesWithFooters) {
+      await page.goto(`${TEST_BASE_URL}${route}`, { waitUntil: 'networkidle' });
+      const hrefs = await page.locator('footer a[href^="/"]').evaluateAll((els) =>
+        els
+          .map((el) => el.getAttribute('href'))
+          .filter((h): h is string => Boolean(h && h.startsWith('/')))
+      );
+      for (const href of hrefs) {
+        internalLinks.add(href.split('#')[0] || '/');
+      }
+    }
+
+    expect(internalLinks.size).toBeGreaterThan(5);
+
+    const broken: string[] = [];
+    for (const href of internalLinks) {
+      const response = await page.goto(`${TEST_BASE_URL}${href}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 20000,
+      });
+      const status = response?.status() ?? 0;
+      const bodyText = await page.locator('body').innerText();
+      const isNotFoundText = /this page could not be found|404/i.test(
+        await page.title()
+      );
+      if (status >= 400 || isNotFoundText || bodyText.includes('This page could not be found.')) {
+        broken.push(`${href} -> HTTP ${status} (final: ${page.url()})`);
+      }
+    }
+
+    expect(broken, `Broken footer links found:\n${broken.join('\n')}`).toEqual([]);
+    console.log(`✅ Verified ${internalLinks.size} internal footer links — 0 404s`);
+  });
+
+  test('All published course thumbnails resolve cleanly with naturalWidth > 0', async ({ page }) => {
+    console.log('🧪 Checking all published course thumbnail assets...');
+
+    const courses = await db.course.findMany({
+      where: { isPublished: true },
+      select: { id: true, title: true, imageUrl: true },
+    });
+
+    expect(courses.length).toBeGreaterThan(0);
+
+    const invalidDbUrls = courses.filter(
+      (c) => !c.imageUrl || c.imageUrl.toLowerCase().includes('dreampath-platform.com')
+    );
+    expect(
+      invalidDbUrls,
+      `Courses with missing or dead legacy imageUrl: ${invalidDbUrls.map((c) => c.title).join(', ')}`
+    ).toEqual([]);
+
+    const uniqueImageUrls = Array.from(
+      new Set(courses.map((c) => c.imageUrl!).filter(Boolean))
+    );
+
+    await page.goto(`${TEST_BASE_URL}/landing`, { waitUntil: 'domcontentloaded' });
+
+    const brokenImages: string[] = [];
+    for (const imgUrl of uniqueImageUrls) {
+      const fullUrl = imgUrl.startsWith('http') ? imgUrl : `${TEST_BASE_URL}${imgUrl}`;
+      const result = await page.evaluate(async (url) => {
+        return new Promise<{ ok: boolean; width: number; height: number }>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ ok: img.naturalWidth > 0, width: img.naturalWidth, height: img.naturalHeight });
+          img.onerror = () => resolve({ ok: false, width: 0, height: 0 });
+          img.src = url;
+        });
+      }, fullUrl);
+
+      if (!result.ok) {
+        brokenImages.push(`${imgUrl} (naturalWidth=${result.width})`);
+      }
+    }
+
+    expect(brokenImages, `Broken course thumbnails:\n${brokenImages.join('\n')}`).toEqual([]);
+    console.log(`✅ Verified ${uniqueImageUrls.length} unique thumbnails across ${courses.length} published courses (all naturalWidth > 0)`);
   });
 });

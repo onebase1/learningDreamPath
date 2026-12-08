@@ -231,6 +231,9 @@ export default function TermsPage() {
                 <Link href="/legal/guidelines" className="hover:text-indigo-600">
                   User Guidelines
                 </Link>
+                <Link href="/legal/refund" className="hover:text-indigo-600">
+                  Refund Policy
+                </Link>
               </div>
             </div>
           </div>

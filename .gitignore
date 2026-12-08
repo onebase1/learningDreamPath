@@ -10,6 +10,7 @@
 
 # Database backups & exports (contain PII - NEVER commit)
 /backups/
+/scripts/backups/
 /supabase-exports/
 
 # Next.js

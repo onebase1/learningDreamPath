@@ -27,6 +27,8 @@ See **[`docs/OWNER_TODO.md`](OWNER_TODO.md)** — always check for unchecked `[ 
 2. Switch Vercel Production Git Branch from `main` → `master` so pushes to `master` auto-deploy directly to Production.
 3. Add real Stripe Price IDs (`STRIPE_PRICE_BASIC`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_PREMIUM`) to Vercel & `.env`.
 4. (Optional) Configure Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) for distributed rate limiting.
+5. Resolve Pricing & Currency Consistency (GBP vs USD, tier/credit prices, 30/60/90-day vs 12-month credit expiry) and review/approve the draft `/legal/refund` page.
+6. Set Clerk development keys (`pk_test_...` / `sk_test_...`) on the Vercel **Preview** environment so Clerk sign-in works on `*.vercel.app` preview deployments.
 
 ---
 
@@ -36,4 +38,5 @@ See **[`docs/OWNER_TODO.md`](OWNER_TODO.md)** — always check for unchecked `[ 
 2. Check [`docs/OWNER_TODO.md`](OWNER_TODO.md) for any unchecked owner action items and remind the owner if relevant.
 3. Note Vercel deployment quirk until owner completes item #2 above: pushes to `origin/master` build as Preview deployments — promote verified Preview builds to Production with:
    `vercel promote <preview-url> --scope baserabtinternetcs-projects --yes`
+   - **Important (Preview Auth Limitation):** `*.vercel.app` preview URLs **cannot** be used to test Clerk sign-in until Preview Clerk development keys (`pk_test_...` / `sk_test_...`) are configured in Vercel (see `docs/OWNER_TODO.md` #6). Preview currently inherits the production `pk_live_` key locked to `dreampathlearning.com`.
 4. Optional cleanups / next feature work: drop legacy unused `Account` and `Session` NextAuth tables in Supabase via a Prisma migration when desired, or begin new feature work directly on `master`.

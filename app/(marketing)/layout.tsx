@@ -4,19 +4,25 @@ import Footer from '../_components/Footer'
 const siteMap = {
   about: [
     { title: 'About Us', href: '/about' },
+    { title: 'Testimonials', href: '/testimonials' },
     { title: 'Contact', href: '/contact' },
+    { title: 'FAQ', href: '/faq' },
   ],
   courses: [
-    { title: 'All Courses', href: '/courses' },
-    { title: 'Premium', href: '/courses/premium' },
+    { title: 'All Courses', href: '/search' },
+    { title: 'Plans & Pricing', href: '/subscription' },
   ],
   legal: [
-    { title: 'Privacy', href: '/legal/privacy' },
-    { title: 'Terms', href: '/legal/terms' },
+    { title: 'Terms & Conditions', href: '/legal/terms' },
+    { title: 'Privacy Policy', href: '/legal/privacy-policy' },
+    { title: 'User Guidelines', href: '/legal/guidelines' },
+    { title: 'Refund Policy', href: '/legal/refund' },
   ],
   support: [
-    { title: 'Help Center', href: '/support' },
-    { title: 'Contact', href: '/contact' },
+    { title: 'Help Center', href: '/help' },
+    { title: 'Student Portal', href: '/' },
+    { title: 'Become a Tutor', href: '/become-a-tutor' },
+    { title: 'Partner Program', href: '/partners' },
   ]
 };
 
@@ -38,4 +44,4 @@ export default function MarketingLayout({
       <Footer siteMap={siteMap} />
     </div>
   )
-} 
+}

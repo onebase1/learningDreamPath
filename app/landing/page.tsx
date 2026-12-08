@@ -40,7 +40,7 @@ const siteMap = {
   ],
   support: [
     { title: 'Help Center', href: '/help' },
-    { title: 'Student Portal', href: '/dashboard' },
+    { title: 'Student Portal', href: '/' },
     { title: 'Become a Tutor', href: '/become-a-tutor' },
     { title: 'Partner Program', href: '/partners' }
   ]

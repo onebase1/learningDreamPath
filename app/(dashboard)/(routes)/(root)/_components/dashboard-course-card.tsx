@@ -1,10 +1,10 @@
 // app/(dashboard)/(routes)/dashboard-course-card.tsx
-import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, CheckCircle, Clock, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import { getCategoryColor } from "@/lib/get-category-color";
+import { CourseImage } from "@/components/course-image";
 
 interface DashboardCourseCardProps {
   id: string;
@@ -27,19 +27,6 @@ export const DashboardCourseCard = ({
 }: DashboardCourseCardProps) => {
   const isCompleted = progress === 100;
 
-  const getCategoryStyles = (category: string) => {
-    switch (category) {
-      case "Reading Part A":
-        return "border-l-4 border-l-blue-500";
-      case "Reading Part BC":
-        return "border-l-4 border-l-purple-500";
-      case "Listening":
-        return "border-l-4 border-l-green-500";
-      default:
-        return "border-l-4 border-l-gray-300";
-    }
-  };
-
   return (
     <Link href={`/courses/${id}`}>
       <div className="group relative h-full">
@@ -50,7 +37,7 @@ export const DashboardCourseCard = ({
           {/* Status Badge */}
           <div className={cn(
             "absolute top-2 right-2 z-10 px-2 py-1 rounded-full text-xs font-medium",
-            isCompleted 
+            isCompleted
               ? "bg-emerald-100 text-emerald-700"
               : "bg-blue-100 text-blue-700"
           )}>
@@ -66,11 +53,10 @@ export const DashboardCourseCard = ({
 
           {/* Image */}
           <div className="relative aspect-video rounded-t-lg overflow-hidden">
-            <Image
-              fill
-              className="object-cover"
+            <CourseImage
               alt={`${category} course thumbnail`}
               src={imageUrl}
+              fallbackLabel={category || title}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               priority={false}
               quality={85}
@@ -98,7 +84,7 @@ export const DashboardCourseCard = ({
             )}>
               {category}
             </p>
-            
+
             {/* Progress Section */}
             <div className="space-y-4">
               <div className="flex items-center gap-x-2 text-sm text-slate-500">
@@ -110,16 +96,16 @@ export const DashboardCourseCard = ({
 
               {progress !== null && (
                 <div className="space-y-2">
-                  <Progress 
-                    value={progress} 
+                  <Progress
+                    value={progress}
                     className={cn(
                       "h-2",
                       isCompleted ? "text-emerald-500" : "text-sky-700"
                     )}
                   />
                   <p className="text-sm text-slate-500 font-medium">
-                    {isCompleted 
-                      ? "Course completed" 
+                    {isCompleted
+                      ? "Course completed"
                       : `${progress}% completed`
                     }
                   </p>

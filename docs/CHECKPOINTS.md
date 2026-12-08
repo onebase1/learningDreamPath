@@ -4,6 +4,30 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 006 — Signed-In Production Test Fixes (Course Thumbnails, Footer/Refund Policy, UX Polish, Playwright & Preview Docs)
+- **Date:** 2026-12-08
+- **Agent:** Antigravity + 3 parallel subagents (`image-generator`, 2x `wave-worker`)
+- **Branch:** `master`
+- **Summary of Changes:**
+  - **Broken Course Images (Item 1):**
+    - Audited all 26 DB tables via read-only `scripts/audit-legacy-media.ts` (60 `Course.imageUrl` hits on dead `dreampath-platform.com` + 3 `null` Medicine courses; 0 hits in chapters/PDFs/audio/attachments).
+    - Stored all 5 category thumbnails statically under `public/images/courses/` (`reading-a.jpg`, `reading-bc.jpg`, `listening.jpg` copied from `public/images/`, plus matching brand-consistent `writing.jpg` & `speaking.jpg`).
+    - Added `/scripts/backups/` to `.gitignore`, created `scripts/migrate-course-images.ts` (`--dry-run` + JSON backup), backed up & migrated all **63/63** courses (`0` remaining `dreampath-platform.com` or `null` URLs), and removed `dreampath-platform.com` from `next.config.js` `images.remotePatterns`.
+    - Added reusable `components/course-image.tsx` (`onError` fallback placeholder) across `/search`, `/`, and `components/course-card.tsx`.
+  - **Footer Links & Refund Policy (Item 2):**
+    - Added `app/dashboard/page.tsx` redirecting to `/`, updated `"Student Portal"` & `/dashboard` links/redirects in `app/landing/page.tsx`, `subscription-navbar.tsx`, `app/onboarding/page.tsx`, `app/api/subscription/route.ts`, and fixed dead footer links in `app/(marketing)/layout.tsx`.
+    - Created draft `app/legal/refund/page.tsx` styled like `/legal/terms`, marked **"Draft — Pending Owner Review"**, strictly matching existing FAQ refund wording; linked it from legal footers.
+  - **UX Improvements (Item 4):**
+    - Wrapped `/search` course cards in `<Link>` (whole card clickable) and converted completed courses (`progress === 100`) from disabled `"Completed"` to an enabled `"Review"` CTA + subtle Completed badge.
+    - Fixed 80px desktop navbar clipping in `app/(dashboard)/layout.tsx` (`md:pl-60` → `md:pl-80`) and removed duplicate top-bar `<SearchInput />` on `/search` in `components/navbar-routes.tsx`.
+    - Updated `app/(main)/(routes)/subscription/page.tsx` so signed-in users see the consistent dashboard `Sidebar` + `Navbar` shell while signed-out visitors retain the marketing header/footer.
+  - **Playwright Tests & Docs (Items 3, 5, 6):**
+    - Extended `tests/e2e/core-functionality.spec.ts` with internal footer 404 crawl (`/landing`, `/about`, `/legal/terms`, `/legal/refund`, `/dashboard`) and published course thumbnail `naturalWidth > 0` checks; added `tests/e2e/authenticated-student.spec.ts` for signed-in `/search`, PDF viewer, and `/subscription` sidebar checks.
+    - Documented Pricing/GBP-USD decision items and Vercel Preview Clerk dev-key (`pk_test_`/`sk_test_`) requirements in `docs/OWNER_TODO.md` and `docs/HANDOFF.md`.
+- **Verification:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), live Production + Playwright E2E verified on `https://dreampathlearning.com`.
+
+---
+
 ## Checkpoint 005 — Wave 3 Complete (`T-03`: Next.js 16 + React 19 + Clerk v7 + Prisma 7 + ESLint 9 + Zod 4 + 0 Audit Vulns)
 - **Date:** 2026-12-08
 - **Agent / Task ID:** Antigravity + 3 subagents (`research`, 2x `wave-worker`) / `T-03`

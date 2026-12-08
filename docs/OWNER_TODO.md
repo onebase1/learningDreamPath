@@ -28,3 +28,18 @@
 ### `[ ]` 4. (Optional) Configure Upstash Redis for Distributed Rate Limiting (Production Hardening)
 - **Context:** `T-07` upgraded `lib/rate-limit.ts` to support Upstash Redis REST API with automatic in-memory fallback.
 - **Action needed:** When ready for multi-instance serverless rate limiting on Vercel, create a free Upstash Redis DB and add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to Vercel.
+
+### `[ ]` 5. Pricing & Currency Consistency + Review Draft Refund Policy (Product / Legal — High)
+- **Context:** Several pricing, currency, and expiry inconsistencies exist across the app for UK-registered **Dreampath Ltd** (Company Number: `15237404`):
+  - **Currency mismatch:** `/legal/terms` specifies **GBP (inc. VAT)**, whereas `/credits` displays USD (`$29.99` / `$79.99` / `$119.99`), `/subscription` hardcodes USD (`$0` / `$99` / `$269` / `Custom`) with unwired buttons, and `config/subscription.ts` defines USD (`$0` / `$20` / `$30` / `$45`).
+  - **Credit expiry mismatch:** `/credits` states **30 / 60 / 90-day** credit expiry, while `/legal/terms` states unused credits expire after **12 months**.
+  - **Draft Refund Policy:** `/legal/refund` is currently published with a **"Draft — Pending Owner Review"** notice reflecting only the existing FAQ wording.
+- **Action needed:**
+  1. Confirm the canonical currency (GBP vs USD), subscription tier prices, credit pack prices, and credit expiry policy so UI pages, `config/subscription.ts`, Stripe Prices, and `/legal/terms` all align.
+  2. Review and approve final legal wording for `/legal/refund`, then remove the draft banner.
+
+### `[ ]` 6. Configure Clerk Development Keys for Vercel Preview Deployments (Deployment / Auth — Medium)
+- **Context:** Vercel Preview deployments (`*.vercel.app`) currently fail Clerk sign-in because the Vercel **Preview** environment inherits the production `pk_live_...` key, which Clerk locks strictly to `dreampathlearning.com`.
+- **Action needed:**
+  1. In [Vercel Project Settings → Environment Variables](https://vercel.com/baserabtinternetcs-projects/dreampath-lms-platform/settings/environment-variables), scope `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_test_...`) and `CLERK_SECRET_KEY` (`sk_test_...`) for the **Preview** environment to your Clerk development instance keys (keeping `pk_live_...` / `sk_live_...` scoped to **Production** only).
+  2. Redeploy a Preview build and verify Clerk sign-in works on `*.vercel.app`.

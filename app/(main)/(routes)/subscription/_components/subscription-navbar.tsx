@@ -32,7 +32,7 @@ export function SubscriptionNavBar() {
           {isSignedIn ? (
             <>
               <Link
-                href="/dashboard"
+                href="/"
                 className="text-xl text-gray-600 hover:text-gray-900"
               >
                 Dashboard

@@ -22,7 +22,7 @@ export default async function OnboardingPage() {
 
   // If user already completed onboarding, redirect to dashboard
   if (user?.onboardingCompleted && user?.profession) {
-    return redirect("/dashboard");
+    return redirect("/");
   }
 
   return (

@@ -89,11 +89,6 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "dreampath-platform.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
         hostname: "dreampathlearning.com",
         pathname: "/**",
       }

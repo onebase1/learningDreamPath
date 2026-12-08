@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
           });
 
           return NextResponse.json({
-            url: `${baseUrl}/dashboard`,
+            url: `${baseUrl}/`,
             cancelAtPeriodEnd: true,
             currentPeriodEnd: periodEnd.toISOString(),
           });
@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return NextResponse.json({ url: `${baseUrl}/dashboard` });
+      return NextResponse.json({ url: `${baseUrl}/` });
     }
 
     // Verify Stripe price ID environment variable is configured
@@ -168,7 +168,7 @@ export async function POST(req: NextRequest) {
           planId: typedPlanId,
         },
       },
-      success_url: `${baseUrl}/dashboard?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${baseUrl}/?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/subscription`,
     });
 
