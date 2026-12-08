@@ -359,6 +359,26 @@ export async function POST(req: Request) {
           : subscription.cancel_at_period_end;
 
         if (userId) {
+          if (isDeleted) {
+            // Only downgrade to FREE if this canceled subscription is still the user's active record.
+            // Prevents an auto-canceled Monthly Flex webhook from clobbering a newly purchased Exam Pass.
+            await db.subscription.updateMany({
+              where: {
+                userId,
+                stripeSubscriptionId: subscription.id,
+              },
+              data: {
+                stripeSubscriptionId: null,
+                status: "canceled",
+                planId: "FREE",
+                currentPeriodStart: periodStart,
+                currentPeriodEnd: null,
+                cancelAtPeriodEnd: false,
+              },
+            });
+            break;
+          }
+
           // Upsert by unique userId so it cleanly upgrades or resets the subscription row
           await db.subscription.upsert({
             where: { userId },
