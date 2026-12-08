@@ -18,7 +18,7 @@ This file is the canonical guide for AI coding agents working on the DreamPath L
 |---|---|---|
 | Framework | Next.js 14.2.35 (App Router), React 18, TypeScript 5.7 | Next 15/16 + React 19 upgrade tracked in `docs/TASKS.md` (T-03) |
 | Auth | Clerk (`@clerk/nextjs` v6) | `middleware.ts` protects `/`, `/admin/*`, `/courses/*`, `/settings/*`, `/credits/*` |
-| Database / ORM | PostgreSQL on Supabase via Prisma 6.19.x | Prod project ref: `wwjtdsbniynpiciqpbng` (`eu-west-2`); Dev ref: `emwcwtaulvnbovodsidn` (`eu-central-1`) |
+| Database / ORM | PostgreSQL on Supabase via Prisma 6.19.x | Active Prod project: `DreamPath-LMS` (`tiabtsfmbgaibyibxrie`, `eu-west-2`, Agile Care Management Pro org); legacy paused refs: `wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn` |
 | Payments | Stripe (`stripe` SDK) | Webhooks at `app/api/webhook/route.ts` |
 | AI | OpenAI (`whisper-1`, `gpt-4o-mini`) | Server-only client in `lib/openaiClient.ts` |
 | Media & Storage | AWS S3 (`lib/s3.ts`), UploadThing, Mux | Speaking audio uploaded to S3 / UploadThing |
