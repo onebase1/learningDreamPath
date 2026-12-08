@@ -18,12 +18,26 @@
   1. Open [Vercel Project Settings → Git](https://vercel.com/baserabtinternetcs-projects/dreampath-lms-platform/settings/git) and change **Production Branch** from `main` to `master`.
   2. *(Optional)* Update local Vercel CLI via `npm i -g vercel@latest` (currently `48.10.5` vs `68.7.0`).
 
-### `[ ]` 3. Configure Real Stripe Price IDs in Vercel (Billing — High, required for paid subscriptions)
-- **Context:** `config/subscription.ts` previously had hardcoded placeholders (`price_BASIC_XYZ`, `price_PRO_XYZ`, `price_PREMIUM_XYZ`), updated in `T-02` to read from env vars.
-- **Action needed:** Create live/test recurring Prices in Stripe Dashboard and add these env vars to Vercel (`Production`, `Preview`, `Development`) and local `.env`:
-  - `STRIPE_PRICE_BASIC`
-  - `STRIPE_PRICE_PRO`
-  - `STRIPE_PRICE_PREMIUM`
+### `[ ]` 3. Stripe Setup: Test Webhook + Credit Pack Price IDs + Separate Live Account Before Launch (Billing — High)
+- **Current state (verified 2026-12-08):**
+  - Vercel (`Production`, `Preview`, `Development`) and local `.env` currently use **TEST keys** (`STRIPE_API_KEY=sk_test_...`) from shared account **`acct_1NhIPVIE0P1DhXlF`** (GB / `gbp`), which also holds InStay monthly plans (`$99`/`$249`/`$499`).
+  - `STRIPE_PRICE_BASIC` / `STRIPE_PRICE_PRO` / `STRIPE_PRICE_PREMIUM` in `config/subscription.ts` are for **monthly subscriptions** (keep unset until pricing model & currency are decided in item #5).
+  - Credit packs already use **`STRIPE_PRICE_CREDITS_BASIC` / `STRIPE_PRICE_CREDITS_STANDARD` / `STRIPE_PRICE_CREDITS_PREMIUM`** in `lib/credit-service.ts`.
+  - **Missing webhook:** `acct_1NhIPVIE0P1DhXlF` has no webhook pointing to `dreampathlearning.com` (only `base44.app` and legacy `learning.oasisdreampath.co.uk/webhook`).
+- **Action needed (Test Mode — for testing `/credits` now):**
+  1. Add test Credit Pack Price IDs to Vercel + `.env`:
+     - `STRIPE_PRICE_CREDITS_BASIC=price_1QiUsaIE0P1DhXlFiwn1W3KL` (`$29.99`, 1,000 credits)
+     - `STRIPE_PRICE_CREDITS_STANDARD=price_1QiUwnIE0P1DhXlF4vgoAMwh` (`$79.99`, 3,000 credits)
+     - `STRIPE_PRICE_CREDITS_PREMIUM=price_1QiUyEIE0P1DhXlFLKmE2P85` (`$119.99`, 5,000 credits)
+  2. In Stripe Test Mode (`acct_1NhIPVIE0P1DhXlF`), add webhook endpoint **`https://dreampathlearning.com/api/webhook`** listening to:
+     - `checkout.session.completed`
+     - `customer.subscription.created`
+     - `customer.subscription.updated`
+     - `customer.subscription.deleted`
+  3. Update `STRIPE_WEBHOOK_SECRET` in Vercel + `.env` to the new endpoint's `whsec_...` signing secret.
+- **Action needed (Before Public Launch — Separate Live Stripe Account):**
+  1. Create a **separate live Stripe account** dedicated to DreamPath under the chosen company (likely **Onebase Group Ltd**) so DreamPath is isolated from InStay (`acct_1NhIPVIE0P1DhXlF`).
+  2. Create live Prices (credit packs and/or subscriptions in the chosen currency), configure the live webhook (`https://dreampathlearning.com/api/webhook`), and swap Vercel Production to the new account's `STRIPE_API_KEY` (`sk_live_...`), `STRIPE_WEBHOOK_SECRET`, and live `STRIPE_PRICE_*` IDs.
 
 ### `[ ]` 4. (Optional) Configure Upstash Redis for Distributed Rate Limiting (Production Hardening)
 - **Context:** `T-07` upgraded `lib/rate-limit.ts` to support Upstash Redis REST API with automatic in-memory fallback.
