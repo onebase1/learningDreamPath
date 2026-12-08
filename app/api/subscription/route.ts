@@ -84,11 +84,12 @@ export async function POST(req: NextRequest) {
     const typedPlanId = planId as PlanId;
     const plan = PLANS[typedPlanId];
 
-    const baseUrl =
+    const baseUrl = (
       process.env.NEXT_PUBLIC_APP_URL ||
       process.env.NEXT_PUBLIC_API_BASE_URL ||
       process.env.BASE_URL ||
-      new URL(req.url).origin;
+      new URL(req.url).origin
+    ).trim().replace(/\/+$/, "");
 
     // For FREE plan: cancel active recurring Stripe subscription at period end if one exists
     if (plan.mode === "free") {
@@ -191,11 +192,33 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Reuse or create Stripe customer so the Billing Portal & invoices work cleanly
+    // Reuse or create Stripe customer so the Billing Portal & invoices work cleanly.
+    // Also verify the stored customer still exists in the active Stripe account
+    // (handles sandbox <-> live account switches cleanly).
     let stripeCustomer = await db.stripeCustomer.findUnique({
       where: { userId },
       select: { stripeCustomerId: true },
     });
+
+    if (stripeCustomer) {
+      try {
+        const retrieved = await stripe.customers.retrieve(
+          stripeCustomer.stripeCustomerId
+        );
+        if ("deleted" in retrieved && retrieved.deleted) {
+          stripeCustomer = null;
+        }
+      } catch (err) {
+        if (
+          err instanceof Stripe.errors.StripeInvalidRequestError &&
+          err.code === "resource_missing"
+        ) {
+          stripeCustomer = null;
+        } else {
+          throw err;
+        }
+      }
+    }
 
     if (!stripeCustomer) {
       const user = await currentUser();
@@ -222,7 +245,7 @@ export async function POST(req: NextRequest) {
     // Stripe requires Terms URL configured in Dashboard Public Details before consent_collection.terms_of_service works.
     // Disabled by default in Sandbox (where Public Details are locked); set STRIPE_REQUIRE_TOS_CONSENT="true" in Live.
     const requireStripeTosConsent =
-      process.env.STRIPE_REQUIRE_TOS_CONSENT === "true";
+      process.env.STRIPE_REQUIRE_TOS_CONSENT?.trim() === "true";
 
     // One-time Exam Pass checkout (90-day PASS_3M or 180-day PASS_6M)
     if (plan.mode === "payment") {

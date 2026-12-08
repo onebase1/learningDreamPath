@@ -15,6 +15,7 @@ Append a new checkpoint entry at the top of this file after completing any signi
     - Put Stripe `consent_collection.terms_of_service` behind `STRIPE_REQUIRE_TOS_CONSENT="true"` (OFF in Sandbox while Stripe Public Details are locked; re-enable in Live).
     - Added required express UK digital-access & 14-day cancellation waiver checkbox on `/subscription` (`pricing-cards.tsx`), enforced server-side in `POST /api/subscription`, persisted timestamp + wording version (`2026-12-08-v1`) in `db.analytics` (`digital_access_consent`) & Stripe Session metadata, and surfaced via `custom_text.submit` in Checkout.
   - **DNS Mailbox Audit (`support@dreampathlearning.com`):** Confirmed `dreampathlearning.com` currently has **no MX records** on Hostinger DNS (`ns1.dns-parking.com`); logged in `docs/OWNER_TODO.md` to configure before Live Public Details.
+  - **Defensive Env Trimming & Customer Recovery:** Re-uploaded `STRIPE_PRICE_*` env vars to Vercel cleanly without PowerShell `\r\n`, added `.trim()` across `config/subscription.ts`, `lib/stripe.ts`, `app/api/webhook/route.ts`, and `app/api/subscription/route.ts`, and added automatic `resource_missing` StripeCustomer recovery for seamless Sandbox ↔ Live transitions.
 - **Verification:** `npm audit` (0 vulns), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), deployed to Production and verified live Sandbox Checkout Session creation on `https://dreampathlearning.com/subscription`!
 
 ---

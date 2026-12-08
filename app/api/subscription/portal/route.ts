@@ -24,11 +24,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const baseUrl =
+    const baseUrl = (
       process.env.NEXT_PUBLIC_APP_URL ||
       process.env.NEXT_PUBLIC_API_BASE_URL ||
       process.env.BASE_URL ||
-      new URL(req.url).origin;
+      new URL(req.url).origin
+    ).trim().replace(/\/+$/, "");
 
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: stripeCustomer.stripeCustomerId,

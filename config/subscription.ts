@@ -53,8 +53,8 @@ export const PLANS = {
       "Cancel anytime — no long-term lock-in",
     ],
     stripePriceId:
-      process.env.STRIPE_PRICE_MONTHLY ||
-      process.env.STRIPE_PRICE_BASIC ||
+      process.env.STRIPE_PRICE_MONTHLY?.trim() ||
+      process.env.STRIPE_PRICE_BASIC?.trim() ||
       null,
   },
   PASS_3M: {
@@ -76,8 +76,8 @@ export const PLANS = {
       "Instant scoring, progress tracking & full review mode",
     ],
     stripePriceId:
-      process.env.STRIPE_PRICE_PASS_3M ||
-      process.env.STRIPE_PRICE_PRO ||
+      process.env.STRIPE_PRICE_PASS_3M?.trim() ||
+      process.env.STRIPE_PRICE_PRO?.trim() ||
       null,
   },
   PASS_6M: {
@@ -98,8 +98,8 @@ export const PLANS = {
       "Priority email support & early access to Speaking when launched",
     ],
     stripePriceId:
-      process.env.STRIPE_PRICE_PASS_6M ||
-      process.env.STRIPE_PRICE_PREMIUM ||
+      process.env.STRIPE_PRICE_PASS_6M?.trim() ||
+      process.env.STRIPE_PRICE_PREMIUM?.trim() ||
       null,
   },
 } as const;

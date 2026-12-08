@@ -72,7 +72,7 @@ function getInvoiceSubscriptionId(invoice: Stripe.Invoice): string | undefined {
 }
 
 export async function POST(req: Request) {
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!webhookSecret) {
     console.error("STRIPE_WEBHOOK_SECRET is not configured");
     return new NextResponse("Webhook not configured", { status: 500 });
