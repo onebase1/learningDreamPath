@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { QUESTION_ORDER_BY } from "@/lib/question-order";
 
 const compareFillBlankAnswer = (userAnswer: string, correctAnswer: string): boolean => {
   const normalize = (text: string) => {
@@ -106,7 +107,9 @@ export async function POST(
         isPublished: true,
       },
       include: {
-        questions: true
+        questions: {
+          orderBy: QUESTION_ORDER_BY,
+        }
       },
       orderBy: {
         position: "asc"

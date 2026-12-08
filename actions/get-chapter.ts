@@ -1,5 +1,6 @@
 // path: actions/get-chapters/get-chapter.ts
 import { db } from "@/lib/db";
+import { QUESTION_ORDER_BY } from "@/lib/question-order";
 import { Attachment, Chapter } from "@prisma/client";
 import { POSITIONS } from "./constants";
 
@@ -31,7 +32,7 @@ export const getChapter = async ({
         isPublished: true,
       },
       include: {
-        questions: true,
+        questions: { orderBy: QUESTION_ORDER_BY },
       },
     });
 

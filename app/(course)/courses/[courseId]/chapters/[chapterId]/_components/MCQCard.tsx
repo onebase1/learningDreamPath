@@ -129,7 +129,10 @@ const MCQCard: React.FC<MCQCardProps> = ({
     <div className="space-y-6">
       {chapter.questions.map((question, idx) => {
         const options = optionsByQuestionId[question.id] ?? [];
-        const questionNumber = questionStartNumber + idx;
+        const questionNumber =
+          chapter.position === 3 && question.questionNumber != null
+            ? question.questionNumber
+            : questionStartNumber + idx;
 
         return (
           <div key={question.id} className={idx === 0 ? "mb-20" : "space-y-4"}>

@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { QUESTION_ORDER_BY } from "@/lib/question-order";
 import CourseResults from "../_components/CourseResults";
 import { CourseProgress, CourseWithChapters, UserAnswer } from "@/lib/type";
 // import { CourseProgressType, UserAnswerType, CourseWithChapters } from "../_components/types";
@@ -50,7 +51,7 @@ const CourseResultsPage = async ({
     include: {
       chapters: {
         include: {
-          questions: true,
+          questions: { orderBy: QUESTION_ORDER_BY },
         },
         orderBy: {
           position: "asc"

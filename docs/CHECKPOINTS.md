@@ -4,6 +4,19 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 007 — CRITICAL Fix: Listening Part B & Reading Question Ordering Mismatch
+- **Date:** 2026-12-08
+- **Agent:** Antigravity
+- **Branch:** `master`
+- **Root Cause:** Prisma queries fetching `chapter.questions` in `actions/get-chapter.ts`, `app/(course)/courses/[courseId]/results/page.tsx`, `app/api/courses/[courseId]/finish/route.ts`, and `lib/scoring/scoreCalculation.ts` used `questions: true` with **no `orderBy`**. PostgreSQL returned rows in scrambled order across **18 published chapters** (**all 10/10 Listening Mock Tests Part B** — e.g., Listening Mock Test 1 returned `[27, 29, 25, 28, 26, 30]`, causing `MCQCard` to label Q29 as Q26 — plus **3 Reading Part A** chapters out of `section_order` and **5 Reading Part B&C** chapters out of `questionNumber` order).
+- **Summary of Changes:**
+  - Created shared `QUESTION_ORDER_BY` in `lib/question-order.ts` (`section asc`, `section_order asc`, `questionNumber asc`, `createdAt asc`, nulls last) and applied it to all 4 Prisma `questions` queries.
+  - Hardened `MCQCard.tsx` (`position === 3`) to display `question.questionNumber ?? (questionStartNumber + idx)`.
+  - Added read-only audit script `scripts/audit-question-order.ts` and a CRITICAL Playwright regression test in `tests/e2e/authenticated-student.spec.ts` verifying Listening Part B renders Q25–Q30 in exact audio `questionNumber` order live on `https://dreampathlearning.com`.
+- **Verification:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), promoted to Production and verified live with Playwright signed-in E2E (4/4 passing).
+
+---
+
 ## Checkpoint 006 — Signed-In Production Test Fixes (Course Thumbnails, Footer/Refund Policy, UX Polish, Playwright & Preview Docs)
 - **Date:** 2026-12-08
 - **Agent:** Antigravity + 3 parallel subagents (`image-generator`, 2x `wave-worker`)

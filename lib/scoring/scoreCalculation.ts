@@ -2,6 +2,7 @@
 
 import { SCORING } from "@/actions/constants";
 import { db } from "@/lib/db";
+import { QUESTION_ORDER_BY } from "@/lib/question-order";
 
 // Define types for better type safety
 type GradeType = keyof typeof SCORING.READING_BC.GRADES;
@@ -30,7 +31,7 @@ export async function calculateSectionScore(
     include: {
       chapter: {
         include: {
-          questions: true
+          questions: { orderBy: QUESTION_ORDER_BY },
         }
       }
     }

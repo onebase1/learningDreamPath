@@ -294,4 +294,55 @@ test.describe.serial('Authenticated Student Verification', () => {
 
     console.log('✅ /subscription renders consistent dashboard sidebar when signed in');
   });
+
+  test('CRITICAL: Listening Part B questions render in exact audio questionNumber order (25-30)', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await ensureSignedIn(page);
+
+    // Fetch Listening Mock Test 1 Part B chapter & expected questions sorted by questionNumber
+    const partBChapter = await db.chapter.findFirst({
+      where: {
+        position: 3,
+        isPublished: true,
+        course: {
+          isPublished: true,
+          title: { contains: 'Listening Mock Test 1' },
+        },
+      },
+      select: {
+        id: true,
+        courseId: true,
+        questions: {
+          orderBy: { questionNumber: 'asc' },
+          select: { questionNumber: true, subtopic: true, question: true },
+        },
+      },
+    });
+
+    expect(partBChapter).not.toBeNull();
+    expect(partBChapter!.questions.map((q) => q.questionNumber)).toEqual([25, 26, 27, 28, 29, 30]);
+
+    await page.goto(
+      `${TEST_BASE_URL}/courses/${partBChapter!.courseId}/chapters/${partBChapter!.id}?position=3`,
+      { waitUntil: 'networkidle' }
+    );
+
+    const bodyText = await page.locator('body').innerText();
+    // Assert each question's subtopic appears in exact ascending order 25 -> 26 -> 27 -> 28 -> 29 -> 30
+    let lastIndex = -1;
+    for (const q of partBChapter!.questions) {
+      const marker = `${q.questionNumber}.`;
+      const qSnippet = (q.subtopic || q.question).slice(0, 35);
+      const pos = bodyText.indexOf(qSnippet);
+      expect(pos, `Expected Q${q.questionNumber} ("${qSnippet}") to appear on page`).toBeGreaterThan(-1);
+      expect(
+        pos,
+        `CRITICAL AUDIO MISMATCH: Q${q.questionNumber} ("${qSnippet}") rendered out of order (pos=${pos} <= prev=${lastIndex})`
+      ).toBeGreaterThan(lastIndex);
+      expect(bodyText).toContain(marker);
+      lastIndex = pos;
+    }
+
+    console.log('✅ CRITICAL: Listening Part B questions 25-30 rendered in exact audio order');
+  });
 });
