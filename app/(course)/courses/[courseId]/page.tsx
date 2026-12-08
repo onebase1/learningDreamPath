@@ -9,16 +9,22 @@ const planOrder: Record<string, number> = {
   premium: 4,
 };
 
-export default async function CourseIdPage({ params }: { params: { courseId: string } }) {
+export default async function CourseIdPage({
+  params,
+}: {
+  params: Promise<{ courseId: string }>;
+}) {
   const { userId } = await auth();
 
   if (!userId) {
     return redirect("/sign-in");
   }
 
+  const { courseId } = await params;
+
   const course = await db.course.findUnique({
     where: {
-      id: params.courseId,
+      id: courseId,
       isPublished: true,
     },
     include: {

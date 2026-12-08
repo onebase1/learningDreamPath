@@ -7,10 +7,10 @@ import { OETCategories } from "./_components/oet-categories";
 import { CoursesList } from "./_components/courses-list";
 
 interface SearchPageProps {
-  searchParams: {
+  searchParams: Promise<{
     title?: string;
     categoryId?: string;
-  };
+  }>;
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
@@ -19,14 +19,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     return redirect("/sign-in");
   }
 
+  const { title, categoryId } = await searchParams;
+
   // Optionally load categories for your OETCategories filter
   const categories = await db.category.findMany({ orderBy: { name: "asc" } });
 
   // 1) Fetch all courses with locked/unlocked
   const courses = await getCourses({
     userId,
-    title: searchParams.title,
-    categoryId: searchParams.categoryId,
+    title,
+    categoryId,
   });
 
   return (

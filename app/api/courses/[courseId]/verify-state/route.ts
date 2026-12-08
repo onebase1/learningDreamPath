@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -14,11 +14,13 @@ export async function POST(
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
+    const { courseId } = await params;
+
     const progress = await db.courseProgress.findUnique({
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId
+          courseId
         }
       },
       select: {

@@ -9,16 +9,18 @@ import { db } from "@/lib/db";
 
 export async function GET(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { userId } = await auth();
   if (!userId) return new NextResponse("Unauthorized", { status: 401 });
+
+  const { courseId } = await params;
 
   const courseProgress = await db.courseProgress.findUnique({
     where: {
       userId_courseId: {
         userId,
-        courseId: params.courseId,
+        courseId,
       },
     },
   });
@@ -28,11 +30,12 @@ export async function GET(
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { userId } = await auth();
   if (!userId) return new NextResponse("Unauthorized", { status: 401 });
 
+  const { courseId } = await params;
   const body = await req.json();
   // e.g. body might be { readingBCTime: 2200 }
 
@@ -41,7 +44,7 @@ export async function PATCH(
     where: {
       userId_courseId: {
         userId,
-        courseId: params.courseId,
+        courseId,
       },
     },
   });
@@ -57,12 +60,12 @@ export async function PATCH(
     where: {
       userId_courseId: {
         userId,
-        courseId: params.courseId,
+        courseId,
       },
     },
     create: {
       userId,
-      courseId: params.courseId,
+      courseId,
       score: 0,  // **FIX: Set a default score of 0 so Prisma doesn’t complain**
       attempts: 1,  // **Assume at least one attempt exists**
       isCompleted: false,

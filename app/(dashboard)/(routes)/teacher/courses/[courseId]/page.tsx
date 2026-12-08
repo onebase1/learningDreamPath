@@ -19,7 +19,7 @@ import { Actions } from "./_components/actions";
 const CourseIdPage = async ({
   params
 }: {
-  params: { courseId: string }
+  params: Promise<{ courseId: string }>;
 }) => {
   const { userId } = await auth();
 
@@ -27,9 +27,11 @@ const CourseIdPage = async ({
     return redirect("/");
   }
 
+  const { courseId } = await params;
+
   const course = await db.course.findUnique({
     where: {
-      id: params.courseId,
+      id: courseId,
       userId
     },
     include: {
@@ -91,7 +93,7 @@ const CourseIdPage = async ({
           </div>
           <Actions
             disabled={!isComplete}
-            courseId={params.courseId}
+            courseId={courseId}
             isPublished={course.isPublished}
           />
         </div>

@@ -7,7 +7,7 @@ import { FileText } from "lucide-react";
 import { Chapter, Question } from "@prisma/client";
 import axios from "axios";
 import toast from "react-hot-toast";
-import PdfIcon from "@/public/assets/icons/pdf-icon.svg"; 
+
 
 interface ExtendedQuestion extends Question {
   section: number | null;

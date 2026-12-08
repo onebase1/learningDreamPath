@@ -1,6 +1,6 @@
 // hooks/useErrorRecovery.ts
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 
 interface State {
@@ -12,6 +12,17 @@ export const useErrorRecovery = (courseId: string, chapterId: string) => {
   const [isRecovering, setIsRecovering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const backupState = useCallback(async () => {
+    try {
+      await axios.post(`/api/courses/${courseId}/backup`, {
+        chapterId,
+        timestamp: new Date().toISOString()
+      });
+    } catch (err) {
+      console.error('Failed to backup state:', err);
+    }
+  }, [courseId, chapterId]);
+
   useEffect(() => {
     const handleBeforeUnload = async (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -21,18 +32,7 @@ export const useErrorRecovery = (courseId: string, chapterId: string) => {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [courseId, chapterId]);
-
-  const backupState = async () => {
-    try {
-      await axios.post(`/api/courses/${courseId}/backup`, {
-        chapterId,
-        timestamp: new Date().toISOString()
-      });
-    } catch (err) {
-      console.error('Failed to backup state:', err);
-    }
-  };
+  }, [backupState]);
 
   const recoverState = async () => {
     setIsRecovering(true);

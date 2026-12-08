@@ -12,7 +12,7 @@ import { CourseProgress, CourseWithChapters, UserAnswer } from "@/lib/type";
 const CourseResultsPage = async ({
   params
 }: {
-  params: { courseId: string }
+  params: Promise<{ courseId: string }>;
 }) => {
   const { userId } = await auth();
 
@@ -20,17 +20,19 @@ const CourseResultsPage = async ({
     return redirect("/");
   }
 
+  const { courseId } = await params;
+
   const progress = await db.courseProgress.findUnique({
     where: {
       userId_courseId: {
         userId,
-        courseId: params.courseId,
+        courseId,
       },
     },
   });
 
   if (!progress?.isCompleted) {
-    return redirect(`/courses/${params.courseId}`);
+    return redirect(`/courses/${courseId}`);
   }
 
 
@@ -43,7 +45,7 @@ const CourseResultsPage = async ({
 
   const course = await db.course.findUnique({
     where: {
-      id: params.courseId,
+      id: courseId,
     },
     include: {
       chapters: {
@@ -65,7 +67,7 @@ const CourseResultsPage = async ({
   const answers = await db.userAnswer.findMany({
     where: {
       userId,
-      courseId: params.courseId,
+      courseId,
       isTemporary: false,
       attemptNumber: progress.attempts, // Get answers only from current attempt
     },

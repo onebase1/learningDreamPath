@@ -59,9 +59,6 @@ export default clerkMiddleware(async (auth, req) => {
 
     // Subscription check will be handled in individual pages/layouts
     // to avoid Edge Runtime issues with Prisma
-
-    // (Optional) Remove credit-based logic if not used any more
-    // if (req.url.includes('/courses/')) { ... }
   }
 
   return NextResponse.next();

@@ -1,5 +1,6 @@
 "use client";
 
+import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,12 @@ import { Card } from "@/components/ui/card";
 export default function UnlockPage({
   params,
 }: {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 }) {
+  const { courseId } = use(params);
   const router = useRouter();
-  const returnQuery = params.courseId
-    ? `?from=${encodeURIComponent(params.courseId)}`
+  const returnQuery = courseId
+    ? `?from=${encodeURIComponent(courseId)}`
     : "";
 
   return (

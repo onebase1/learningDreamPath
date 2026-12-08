@@ -65,6 +65,50 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
     ? chapter.questions[0] 
     : null;
 
+  // Count words in the content
+  const countWords = (text: string) => {
+    const wordCount = text.trim() 
+      ? text.trim().split(/\s+/).filter(word => word.length > 0).length 
+      : 0;
+    setWordCount(wordCount);
+    return wordCount;
+  };
+
+  // Handle content change
+  const handleContentChange = (newContent: string) => {
+    setContent(newContent);
+    const words = countWords(newContent);
+    onAnswerSelection(words > 0);
+  };
+
+  // Save content to the server
+  const saveContent = async (showToast = true) => {
+    if (!question) return;
+    
+    try {
+      setSaving(true);
+      await axios.put(
+        `/api/courses/${courseId}/chapters/${chapter.id}/temporary-answer`,
+        {
+          questionId: question.id,
+          answer: content,
+        }
+      );
+      
+      setSavedAt(new Date());
+      if (showToast) {
+        toast.success("Your writing has been saved");
+      }
+    } catch (error) {
+      console.error("Error saving writing:", error);
+      if (showToast) {
+        toast.error("Failed to save your writing");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Load saved content if available with retry logic
   useEffect(() => {
     const loadContent = async (retryCount = 0) => {
@@ -128,50 +172,6 @@ const WritingQuizCard: React.FC<WritingQuizCardProps> = ({
       }
     };
   }, [content, question]);
-
-  // Count words in the content
-  const countWords = (text: string) => {
-    const wordCount = text.trim() 
-      ? text.trim().split(/\s+/).filter(word => word.length > 0).length 
-      : 0;
-    setWordCount(wordCount);
-    return wordCount;
-  };
-
-  // Handle content change
-  const handleContentChange = (newContent: string) => {
-    setContent(newContent);
-    const words = countWords(newContent);
-    onAnswerSelection(words > 0);
-  };
-
-  // Save content to the server
-  const saveContent = async (showToast = true) => {
-    if (!question) return;
-    
-    try {
-      setSaving(true);
-      await axios.put(
-        `/api/courses/${courseId}/chapters/${chapter.id}/temporary-answer`,
-        {
-          questionId: question.id,
-          answer: content,
-        }
-      );
-      
-      setSavedAt(new Date());
-      if (showToast) {
-        toast.success("Your writing has been saved");
-      }
-    } catch (error) {
-      console.error("Error saving writing:", error);
-      if (showToast) {
-        toast.error("Failed to save your writing");
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
 
   // Handle download
   const handleDownload = () => {

@@ -27,13 +27,15 @@ const encoder = new TextEncoder();
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
+
+    const { courseId, chapterId } = await params;
 
     const rateLimitResponse = await aiRateLimit(req, userId);
     if (rateLimitResponse) {
@@ -113,7 +115,7 @@ export async function POST(
             where: {
               userId_courseId: {
                 userId,
-                courseId: params.courseId,
+                courseId,
               },
             },
           });
@@ -123,8 +125,8 @@ export async function POST(
             where: {
               userId_chapterId_questionId_attemptNumber: {
                 userId,
-                chapterId: params.chapterId,
-                questionId: params.chapterId,
+                chapterId,
+                questionId: chapterId,
                 attemptNumber: currentAttempt,
               },
             },
@@ -134,10 +136,10 @@ export async function POST(
             },
             create: {
               userId,
-              chapterId: params.chapterId,
-              questionId: params.chapterId,
+              chapterId,
+              questionId: chapterId,
               isTemporary: true,
-              courseId: params.courseId,
+              courseId,
               attemptNumber: currentAttempt,
               answer: cleanTranscription,
               feedback: finalText,

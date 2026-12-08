@@ -14,17 +14,18 @@ const ALLOWED_COURSE_FIELDS = [
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId } = await params;
     if (!userId) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
     const course = await db.course.findUnique({
       where: {
-        id: params.courseId,
+        id: courseId,
         userId: userId,
       },
       include: {
@@ -42,7 +43,7 @@ export async function DELETE(
 
     const deletedCourse = await db.course.delete({
       where: {
-        id: params.courseId,
+        id: courseId,
       },
     });
 
@@ -55,11 +56,11 @@ export async function DELETE(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
     const { userId } = await auth();
-    const { courseId } = params;
+    const { courseId } = await params;
     const rawValues = await req.json();
 
     if (!userId) {

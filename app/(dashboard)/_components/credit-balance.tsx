@@ -12,7 +12,6 @@ export function CreditBalance() {
 
   useEffect(() => {
     if (!userId) {
-      setCredits(null);
       return;
     }
 

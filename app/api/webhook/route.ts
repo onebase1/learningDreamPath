@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.text();
-  const signature = headers().get("Stripe-Signature");
+  const signature = (await headers()).get("Stripe-Signature");
 
   if (!signature) {
     return new NextResponse("Missing Stripe-Signature header", { status: 400 });

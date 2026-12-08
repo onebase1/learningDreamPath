@@ -13,10 +13,11 @@ const cacheHeaders = new Headers({
 
 export async function PUT(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId, chapterId } = await params;
     const { questionId, answer } = await req.json();
 
     if (!userId) {
@@ -28,8 +29,8 @@ export async function PUT(
 
     console.log("Saving answer:", { 
       userId, 
-      chapterId: params.chapterId,
-      courseId: params.courseId,
+      chapterId,
+      courseId,
       questionId, 
       answer,
       
@@ -40,7 +41,7 @@ export async function PUT(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
@@ -51,7 +52,7 @@ export async function PUT(
       where: {
         userId_chapterId_questionId_attemptNumber: {
           userId,
-          chapterId: params.chapterId,
+          chapterId,
           questionId,          
           attemptNumber: currentAttempt,
         }
@@ -59,16 +60,16 @@ export async function PUT(
       update: {
         answer,
         isTemporary: true,
-        courseId: params.courseId,
+        courseId,
         // attemptNumber,
       },
       create: {
         userId,
-        chapterId: params.chapterId,
+        chapterId,
         questionId,
         answer,
         isTemporary: true,
-        courseId: params.courseId,
+        courseId,
         attemptNumber: currentAttempt,
       }
     });
@@ -91,10 +92,11 @@ export async function PUT(
 
 export async function GET(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId, chapterId } = await params;
 
     if (!userId) {
       return new NextResponse("Unauthorized", { 
@@ -108,7 +110,7 @@ export async function GET(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
@@ -116,16 +118,16 @@ export async function GET(
 
     console.log("Fetching answers for attempt:", {
       userId,
-      chapterId: params.chapterId,
-      courseId: params.courseId,
+      chapterId,
+      courseId,
       attemptNumber: currentAttempt,
     });
 
     const answers = await db.userAnswer.findMany({
       where: {
         userId,
-        chapterId: params.chapterId,
-        courseId: params.courseId,
+        chapterId,
+        courseId,
         isTemporary: true,
         attemptNumber: currentAttempt,
       },
@@ -145,4 +147,3 @@ export async function GET(
     });
   }
 }
-

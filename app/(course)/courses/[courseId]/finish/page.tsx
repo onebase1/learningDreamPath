@@ -5,7 +5,7 @@ import FinishFeedbackForm from "../_components/FinishFeedbackForm";
 export default async function FinishPage({
   params,
 }: {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 }) {
   // Check if user is authenticated
   const { userId } = await auth();
@@ -13,10 +13,12 @@ export default async function FinishPage({
     return redirect("/");
   }
 
+  const { courseId } = await params;
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-6">
       <div className="w-full max-w-4xl bg-white shadow p-6 rounded">
-        <FinishFeedbackForm courseId={params.courseId} userId={userId} />
+        <FinishFeedbackForm courseId={courseId} userId={userId} />
       </div>
     </div>
   );

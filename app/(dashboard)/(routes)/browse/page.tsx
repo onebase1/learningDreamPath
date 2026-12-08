@@ -9,11 +9,11 @@ import { CoursesList } from "../search/_components/courses-list";
 import { OETCategories } from "../search/_components/oet-categories";
 
 interface BrowsePageProps {
-  searchParams: {
+  searchParams: Promise<{
     title?: string;
     categoryId?: string;
     profession?: string;
-  };
+  }>;
 }
 
 export default async function BrowsePage({ searchParams }: BrowsePageProps) {
@@ -22,6 +22,8 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
     return redirect("/sign-in");
   }
 
+  const { title, categoryId, profession } = await searchParams;
+
   // Get user's profession for default selection
   const user = await db.user.findUnique({
     where: { id: userId },
@@ -29,7 +31,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   });
 
   // Use selected profession or user's default profession
-  const selectedProfession = searchParams.profession || user?.profession || 'all';
+  const selectedProfession = profession || user?.profession || 'all';
 
   // Get categories for the selected profession
   const categories = await db.category.findMany({
@@ -46,8 +48,8 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   // Get courses filtered by profession
   const courses = await getCourses({
     userId,
-    title: searchParams.title,
-    categoryId: searchParams.categoryId,
+    title,
+    categoryId,
     profession: selectedProfession === 'all' ? undefined : selectedProfession,
   });
 

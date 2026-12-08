@@ -1,14 +1,15 @@
+require('dotenv/config');
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
+const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
 
-// Target database (new Supabase project)
+// Target database (new Supabase project — set TARGET_DATABASE_URL or DATABASE_URL)
 const targetDb = new PrismaClient({
-  datasources: {
-    db: {
-      url: "postgresql://postgres.emwcwtaulvnbovodsidn:YOUR_DB_PASSWORD@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
-    }
-  }
+  adapter: new PrismaPg(
+    new Pool({ connectionString: process.env.TARGET_DATABASE_URL || process.env.DATABASE_URL })
+  ),
 });
 
 interface ImportData {

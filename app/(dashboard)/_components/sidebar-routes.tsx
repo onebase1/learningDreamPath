@@ -52,7 +52,6 @@ export const SidebarRoutes = () => {
   // Fetch plan on client side
   useEffect(() => {
     if (!userId) {
-      setUserPlan("free");
       return;
     }
     (async () => {
@@ -67,7 +66,8 @@ export const SidebarRoutes = () => {
     })();
   }, [userId]);
 
-  const needsUpgrade = planOrder[userPlan] < planOrder["premium"];
+  const effectivePlan = userId ? userPlan : "free";
+  const needsUpgrade = planOrder[effectivePlan] < planOrder["premium"];
 
   return (
     <div className="flex flex-col w-full h-full">

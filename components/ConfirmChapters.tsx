@@ -17,7 +17,7 @@ type Props = {
 
 const ConfirmChapters = ({ course }: Props) => {
   const [loading, setLoading] = React.useState(false);
-  const chapterRefs: Record<string, React.RefObject<ChapterCardHandler>> = {};
+  const chapterRefs: Record<string, React.RefObject<ChapterCardHandler | null>> = {};
   course.Chapters.forEach((Chapter) => {
     Chapter.chapters.forEach((chapter) => {
       // eslint-disable-next-line react-hooks/rules-of-hooks

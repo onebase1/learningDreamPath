@@ -28,7 +28,7 @@ interface PriceFormProps {
 };
 
 const formSchema = z.object({
-  price: z.coerce.number(),
+  price: z.coerce.number<number>(),
 });
 
 export const PriceForm = ({

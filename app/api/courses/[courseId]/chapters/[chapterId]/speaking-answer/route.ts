@@ -23,7 +23,7 @@ const cacheHeaders = new Headers({
 
 export async function PUT(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -33,6 +33,8 @@ export async function PUT(
         headers: cacheHeaders,
       });
     }
+
+    const { courseId, chapterId } = await params;
 
     const formData = await req.formData();
     const audioFile = formData.get("audio") as File | null;
@@ -71,7 +73,7 @@ export async function PUT(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
@@ -81,23 +83,23 @@ export async function PUT(
       where: {
         userId_chapterId_questionId_attemptNumber: {
           userId,
-          chapterId: params.chapterId,
-          questionId: params.chapterId,
+          chapterId,
+          questionId: chapterId,
           attemptNumber: currentAttempt,
         },
       },
       update: {
         answer: audioUrl,
         isTemporary: true,
-        courseId: params.courseId,
+        courseId,
       },
       create: {
         userId,
-        chapterId: params.chapterId,
-        questionId: params.chapterId,
+        chapterId,
+        questionId: chapterId,
         answer: audioUrl,
         isTemporary: true,
-        courseId: params.courseId,
+        courseId,
         attemptNumber: currentAttempt,
       },
     });
@@ -123,7 +125,7 @@ export async function PUT(
  */
 export async function GET(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -131,11 +133,13 @@ export async function GET(
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
+    const { courseId, chapterId } = await params;
+
     const progress = await db.courseProgress.findUnique({
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
@@ -145,8 +149,8 @@ export async function GET(
       where: {
         userId_chapterId_questionId_attemptNumber: {
           userId,
-          chapterId: params.chapterId,
-          questionId: params.chapterId,
+          chapterId,
+          questionId: chapterId,
           attemptNumber: currentAttempt,
         },
       },

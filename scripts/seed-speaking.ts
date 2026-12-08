@@ -1,8 +1,13 @@
 // path: scripts/seed-speaking.ts
 
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 
-const database = new PrismaClient();
+const database = new PrismaClient({
+  adapter: new PrismaPg(new Pool({ connectionString: process.env.DATABASE_URL })),
+});
 
 // Include constants directly in seed file
 const POSITIONS = {

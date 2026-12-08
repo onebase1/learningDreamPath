@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Chapter, Question } from "@prisma/client";
 import axios from "axios";
 import toast from "react-hot-toast";
-import PdfIcon from "@/public/assets/icons/pdf-icon.svg"; // Import SVG as component
+
 
 interface ExtendedQuestion extends Question {
   questionNumber: number;

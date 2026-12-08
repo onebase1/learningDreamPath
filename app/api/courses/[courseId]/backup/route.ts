@@ -10,10 +10,11 @@ interface ExamState {
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId } = await params;
     const body = await req.json();
 
     if (!userId) {
@@ -25,7 +26,7 @@ export async function POST(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId
+          courseId
         }
       },
       update: {
@@ -35,7 +36,7 @@ export async function POST(
       },
       create: {
         userId,
-        courseId: params.courseId,
+        courseId,
         score: 0,
         isCompleted: false,
         lastAttemptDate: new Date()
@@ -48,4 +49,3 @@ export async function POST(
     return new NextResponse("Internal Error", { status: 500 });
   }
 }
-

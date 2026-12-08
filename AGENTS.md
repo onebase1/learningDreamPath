@@ -16,13 +16,14 @@ This file is the canonical guide for AI coding agents working on the DreamPath L
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Framework | Next.js 14.2.35 (App Router), React 18, TypeScript 5.7 | Next 15/16 + React 19 upgrade tracked in `docs/TASKS.md` (T-03) |
-| Auth | Clerk (`@clerk/nextjs` v6) | `middleware.ts` protects `/`, `/admin/*`, `/courses/*`, `/settings/*`, `/credits/*` |
-| Database / ORM | PostgreSQL on Supabase via Prisma 6.19.x | Active Prod project: `DreamPath-LMS` (`tiabtsfmbgaibyibxrie`, `eu-west-2`, Agile Care Management Pro org); legacy paused refs: `wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn` |
-| Payments | Stripe (`stripe` SDK) | Webhooks at `app/api/webhook/route.ts` |
-| AI | OpenAI (`whisper-1`, `gpt-4o-mini`) | Server-only client in `lib/openaiClient.ts` |
+| Framework | Next.js 16.5.1 (App Router, Turbopack), React 19.3.1, TypeScript 5.7 | Strictly async `params`/`searchParams`/`headers()`, `proxy.ts`, ESLint 9 flat config (`eslint.config.mjs`) |
+| Auth | Clerk (`@clerk/nextjs` v7.12.2) | `proxy.ts` protects `/`, `/admin/*`, `/courses/*`, `/settings/*`, `/credits/*`; `afterSignOutUrl="/"` on `<ClerkProvider>` |
+| Database / ORM | PostgreSQL 17.12 on Supabase via Prisma 7.10.1 (`@prisma/adapter-pg` + `pg`) | Config in `prisma.config.ts`; active Prod project: `DreamPath-LMS` (`tiabtsfmbgaibyibxrie`, `eu-west-2`, Agile Care Management Pro org); legacy paused refs: `wwjtdsbniynpiciqpbng` / `emwcwtaulvnbovodsidn` |
+| Rich Text & Validation | TipTap 3 (`@tiptap/react`) + DOMPurify, Zod 4.6.7, `@hookform/resolvers` 7 | Replaced vulnerable `react-quill`; `components/editor.tsx` & `components/preview.tsx` |
+| Payments | Stripe (`stripe` SDK) | Webhooks at `app/api/webhook/route.ts`, customer portal at `/api/subscription/portal` |
+| AI | OpenAI v6 (`whisper-1`, `gpt-4o-mini`) | Server-only client in `lib/openaiClient.ts` |
 | Media & Storage | AWS S3 (`lib/s3.ts`), UploadThing, Mux | Speaking audio uploaded to S3 / UploadThing |
-| Email | Resend | Contact, tutor applications, writing assignment exports |
+| Email | Resend v6 | Contact, tutor applications, writing assignment exports |
 | Hosting | Vercel (`dreampath-lms-platform`, `prj_uX53TEVOVF2ddIU6EQ7izhe9Xt6V`) | GitHub repo: `onebase1/learningDreamPath` (branch: `master`) |
 | E2E Testing | Playwright (`tests/`, `playwright.config.ts`) | Uses port `3006` (`npm run dev:test`) |
 

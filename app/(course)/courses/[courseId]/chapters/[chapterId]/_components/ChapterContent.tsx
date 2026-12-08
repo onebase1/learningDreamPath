@@ -46,7 +46,7 @@ const ChapterContent = ({
   attachments,
   position,
   courseChapters,
-}: Props): JSX.Element => {
+}: Props): React.JSX.Element => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const confetti = useConfettiStore();
@@ -67,6 +67,55 @@ const ChapterContent = ({
 
 
   const [timeRemaining, setTimeRemaining] = useState<number>(initialTime);
+
+  // Save progress (same as listening; no timer data is saved during the exam)
+  const saveProgress = async () => {
+    try {
+      await axios.put(
+        `/api/courses/${chapter.courseId}/chapters/${chapter.id}/progress`,
+        { isCompleted: true }
+      );
+    } catch (error) {
+      console.error("Error saving progress:", error);
+      throw error;
+    }
+  };
+
+  // Finish the course (final API call to calculate score, etc.)
+  const finishCourse = async () => {
+    try {
+      // Optionally, you can pass final time taken here if needed.
+      const response = await axios.post(`/api/courses/${chapter.courseId}/finish`, {
+        finalTimeTaken: initialTime - timeRemaining
+      });
+      router.push(response.data.redirect || `/courses/${chapter.courseId}/results`);
+    } catch (error) {
+      toast.error("Failed to finish course");
+    }
+  };
+
+  // When the section ends (either via auto-timeout or clicking "Next Section")
+  const handleSectionEnd = async () => {
+    try {
+      await saveProgress();
+      if (nextChapterId) {
+        // For Reading, pass the remaining time along as a query parameter so that the timer continues.
+        if (isReading) {
+          router.push(
+            `/courses/${chapter.courseId}/chapters/${nextChapterId}?position=${chapter.position + 1}&remainingTime=${timeRemaining}`
+          );
+        } else {
+          router.push(
+            `/courses/${chapter.courseId}/chapters/${nextChapterId}?position=${chapter.position + 1}`
+          );
+        }
+      } else {
+        await finishCourse();
+      }
+    } catch (error) {
+      toast.error("Failed to proceed to next section");
+    }
+  };
 
   // Set up a local timer that decrements every second.
   useEffect(() => {
@@ -109,58 +158,9 @@ const ChapterContent = ({
 
   const [hasAnswerSelected, setHasAnswerSelected] = useState(false);
 
-  // Save progress (same as listening; no timer data is saved during the exam)
-  const saveProgress = async () => {
-    try {
-      await axios.put(
-        `/api/courses/${chapter.courseId}/chapters/${chapter.id}/progress`,
-        { isCompleted: true }
-      );
-    } catch (error) {
-      console.error("Error saving progress:", error);
-      throw error;
-    }
-  };
-
   const handleAnswerSelection = useCallback((hasAnswer: boolean) => {
     setHasAnswerSelected(hasAnswer);
   }, []);
-
-  // When the section ends (either via auto-timeout or clicking "Next Section")
-  const handleSectionEnd = async () => {
-    try {
-      await saveProgress();
-      if (nextChapterId) {
-        // For Reading, pass the remaining time along as a query parameter so that the timer continues.
-        if (isReading) {
-          router.push(
-            `/courses/${chapter.courseId}/chapters/${nextChapterId}?position=${chapter.position + 1}&remainingTime=${timeRemaining}`
-          );
-        } else {
-          router.push(
-            `/courses/${chapter.courseId}/chapters/${nextChapterId}?position=${chapter.position + 1}`
-          );
-        }
-      } else {
-        await finishCourse();
-      }
-    } catch (error) {
-      toast.error("Failed to proceed to next section");
-    }
-  };
-
-  // Finish the course (final API call to calculate score, etc.)
-  const finishCourse = async () => {
-    try {
-      // Optionally, you can pass final time taken here if needed.
-      const response = await axios.post(`/api/courses/${chapter.courseId}/finish`, {
-        finalTimeTaken: initialTime - timeRemaining
-      });
-      router.push(response.data.redirect || `/courses/${chapter.courseId}/results`);
-    } catch (error) {
-      toast.error("Failed to finish course");
-    }
-  };
 
   // When the user clicks "Next Section"
   const handleNextSection = async () => {

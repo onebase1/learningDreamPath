@@ -83,7 +83,7 @@ const levenshteinDistance = (a: string, b: string): number => {
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   const headers = new Headers({
     'Cache-Control': 'no-store, no-cache, must-revalidate',
@@ -97,10 +97,12 @@ export async function POST(
       return new NextResponse("Unauthorized", { status: 401, headers });
     }
 
+    const { courseId } = await params;
+
     // Get chapters first to ensure we count all questions
     const chapters = await db.chapter.findMany({
       where: {
-        courseId: params.courseId,
+        courseId,
         isPublished: true,
       },
       include: {
@@ -116,7 +118,7 @@ export async function POST(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId
+          courseId
         }
       }
     });
@@ -127,7 +129,7 @@ export async function POST(
     await db.userAnswer.updateMany({
       where: {
         userId,
-        courseId: params.courseId,
+        courseId,
         isTemporary: true,
         attemptNumber: currentAttempt
       },
@@ -140,7 +142,7 @@ export async function POST(
     const userAnswers = await db.userAnswer.findMany({
       where: {
         userId,
-        courseId: params.courseId,
+        courseId,
         isTemporary: false,
         attemptNumber: currentAttempt
       }
@@ -191,12 +193,12 @@ export async function POST(
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId
+          courseId
         }
       },
       create: {
         userId,
-        courseId: params.courseId,
+        courseId,
         score: totalScore,
         attempts: 1,
         lastAttemptDate: new Date(),
@@ -211,7 +213,7 @@ export async function POST(
 
     console.log("Scoring attempt:", {
       userId,
-      courseId: params.courseId,
+      courseId,
       currentAttempt,
       answersRetrieved: userAnswers.length,
       attemptNumber: currentAttempt,
@@ -223,8 +225,8 @@ export async function POST(
       totalQuestions: totalPossibleScore,
       attempts: currentAttempt,
       completedAt: updatedProgress.lastAttemptDate,
-      // redirect: `/courses/${params.courseId}/results`,
-      redirect: `/courses/${params.courseId}/finish`,
+      // redirect: `/courses/${courseId}/results`,
+      redirect: `/courses/${courseId}/finish`,
     }, {
       headers,
       status: 200,

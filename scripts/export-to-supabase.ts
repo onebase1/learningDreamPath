@@ -1,14 +1,13 @@
+require('dotenv/config');
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
+const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
 
 // Source database (current production)
 const sourceDb = new PrismaClient({
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL
-    }
-  }
+  adapter: new PrismaPg(new Pool({ connectionString: process.env.DATABASE_URL })),
 });
 
 interface SupabaseExport {

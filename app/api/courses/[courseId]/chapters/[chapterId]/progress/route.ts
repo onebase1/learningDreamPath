@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 
 export async function PUT(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   // Add cache control headers
   const headers = new Headers({
@@ -15,6 +15,7 @@ export async function PUT(
 
   try {
     const { userId } = await auth();
+    const { courseId, chapterId } = await params;
     const { isCompleted } = await req.json();
 
     if (!userId) {
@@ -24,14 +25,14 @@ export async function PUT(
       });
     }
 
-    console.log("Updating answers for chapter:", params.chapterId);
+    console.log("Updating answers for chapter:", chapterId);
 
     // Retrieve the current attempt number
     const progress = await db.courseProgress.findUnique({
       where: {
         userId_courseId: {
           userId,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
@@ -41,8 +42,8 @@ export async function PUT(
     const updatedAnswers = await db.userAnswer.updateMany({
       where: {
         userId,
-        chapterId: params.chapterId,
-        courseId: params.courseId,
+        chapterId,
+        courseId,
         isTemporary: true,
         attemptNumber: currentAttempt,
       },
@@ -58,7 +59,7 @@ export async function PUT(
       where: {
         userId_chapterId: {
           userId,
-          chapterId: params.chapterId,
+          chapterId,
         }
       },
       update: {
@@ -66,7 +67,7 @@ export async function PUT(
       },
       create: {
         userId,
-        chapterId: params.chapterId,
+        chapterId,
         isCompleted,
       }
     });
@@ -75,8 +76,8 @@ export async function PUT(
     const verifyAnswers = await db.userAnswer.findMany({
       where: {
         userId,
-        chapterId: params.chapterId,
-        courseId: params.courseId,
+        chapterId,
+        courseId,
         isTemporary: false,
         attemptNumber: currentAttempt,
       },
@@ -99,7 +100,7 @@ export async function PUT(
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   return PUT(req, { params });
 }
@@ -107,10 +108,11 @@ export async function POST(
 // /api/courses/[courseId]/chapters/[chapterId]/progress/route.ts
 export async function DELETE(
   req: Request,
-  { params }: { params: { courseId: string; chapterId: string } }
+  { params }: { params: Promise<{ courseId: string; chapterId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId, chapterId } = await params;
     const body = await req.json();
     const { isStartingChapter, courseSection } = body;
 
@@ -141,7 +143,7 @@ export async function DELETE(
       await db.userAnswer.deleteMany({
         where: {
           userId,
-          courseId: params.courseId,
+          courseId,
           chapter: {
             position: positionRange
           }
@@ -152,7 +154,7 @@ export async function DELETE(
       await db.userAnswer.deleteMany({
         where: {
           userId,
-          chapterId: params.chapterId
+          chapterId
         }
       });
     }

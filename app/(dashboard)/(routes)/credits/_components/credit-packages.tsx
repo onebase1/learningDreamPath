@@ -29,7 +29,7 @@ export function CreditPackages() {
       const data: { url?: string } = await response.json();
 
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       } else {
         throw new Error("Missing checkout URL");
       }

@@ -1,7 +1,7 @@
 //"use client";
 
 import { Chapter } from "@prisma/client";
-import { useEffect, useState, useCallback } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   DragDropContext,
   Droppable,
@@ -24,16 +24,18 @@ export const ChaptersList = ({
   onReorder,
   onEdit
 }: ChaptersListProps) => {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [chapters, setChapters] = useState(items);
+  const [prevItems, setPrevItems] = useState(items);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
+  if (items !== prevItems) {
+    setPrevItems(items);
     setChapters(items);
-  }, [items]);
+  }
 
   const onDragEnd = (result: DropResult) => {
     if (!result.destination) return;

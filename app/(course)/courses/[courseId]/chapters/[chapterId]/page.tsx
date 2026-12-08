@@ -12,14 +12,17 @@ const ChapterIdPage = async ({
   params,
   searchParams,
 }: {
-  params: { courseId: string; chapterId: string };
-  searchParams: { position?: string };
+  params: Promise<{ courseId: string; chapterId: string }>;
+  searchParams: Promise<{ position?: string }>;
 }) => {
   const { userId } = await auth();
 
   if (!userId) {
     return redirect("/");
   }
+
+  const { courseId, chapterId } = await params;
+  const resolvedSearchParams = await searchParams;
 
   const {
     chapter,
@@ -31,8 +34,8 @@ const ChapterIdPage = async ({
     // isPartB,
   } = await getChapter({
     userId,
-    chapterId: params.chapterId,
-    courseId: params.courseId,
+    chapterId,
+    courseId,
   });
 
   if (!chapter || !course) {
@@ -41,7 +44,7 @@ const ChapterIdPage = async ({
 
   const courseChapters = await db.chapter.findMany({
     where: {
-      courseId: params.courseId,
+      courseId,
       isPublished: true,
     },
     select: {
@@ -54,7 +57,7 @@ const ChapterIdPage = async ({
   });
 
   // const isLocked = !chapter.isFree && !purchase;
-  const position = parseInt(searchParams.position || "1", 10);  
+  const position = parseInt(resolvedSearchParams.position || "1", 10);  
 
 
 

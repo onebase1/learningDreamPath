@@ -40,15 +40,14 @@ Tasks are organized into **Parallel Waves** with explicit file ownership so mult
 
 ---
 
-## Wave 3 — Major Framework & Ecosystem Modernization (Breaking Changes — Run Sequentially)
+## Wave 3 — Major Framework & Ecosystem Modernization (COMPLETED 2026-12-08)
 
-### `[ ]` T-03 — Major Upgrade: Next.js 15/16 + React 19 + ESLint 9 + Prisma 7 + Zod 4 + OpenAI v5+
-- **Priority:** Medium-High (resolves the remaining 1 critical / 12 high `npm audit` items that require breaking major bumps)
-- **Why Deferred to Wave 3:** Requires codemods & breaking API migrations across the whole app (`async params`, `async cookies()` / `headers()`, React 19 peer deps including `react-quill` → TipTap/Lexical replacement, ESLint flat config, Prisma 7 adapter changes, Zod v4 schema changes).
-- **Sub-steps (can be split into sub-PRs):**
-  1. Replace deprecated `react-quill` (also removes `quill` XSS vulnerability) with TipTap or Lexical.
-  2. Upgrade `next` 14 → 15 → 16 using `npx @next/codemod@canary upgrade` (update `headers()`, `cookies()`, route `params` to `await`).
-  3. Upgrade `react` & `react-dom` to 19 and `@clerk/nextjs` to v7 (`@clerk/react`).
-  4. Upgrade `eslint` to 9 (flat config) & `eslint-config-next` to match Next.js.
-  5. Upgrade `prisma` / `@prisma/client` to 7.x, `zod` to 4.x, `openai` to latest, `query-string` to 9.x, `uuid` to 11+.
-- **Acceptance Criteria:** `npm audit --audit-level=high` reports 0 high/critical vulnerabilities; full `npm run build` & Playwright E2E pass.
+### `[x]` T-03 — Major Upgrade: Next.js 16 + React 19 + Clerk v7 + ESLint 9 + Prisma 7 + Zod 4 + OpenAI v6 + TipTap 3 *(DONE 2026-12-08)*
+- **Completed:**
+  - [x] Replaced vulnerable/React-19-incompatible `react-quill` with TipTap 3 (`components/editor.tsx`) + DOMPurify (`components/preview.tsx`); removed unused `uuid`, `@mapbox/rehype-prism`, `shadcn-ui`, `moment`, `lodash`, and `xml2js`.
+  - [x] Upgraded `next`, `@next/mdx`, `eslint-config-next` → `16.5.1` (Turbopack), `react`/`react-dom` → `19.3.1`, `@clerk/nextjs` → `7.12.2`, `framer-motion` → `12.x`, `@headlessui/react` → latest.
+  - [x] Migrated `middleware.ts` → `proxy.ts`, migrated all 32 App Router pages/layouts/API routes/webhooks to strictly async `params`/`searchParams`/`headers()`, and updated `next.config.js` + `app/layout.tsx` (`afterSignOutUrl="/"`).
+  - [x] Migrated ESLint 8 (`.eslintrc.json` + `next lint`) → ESLint 9.39.5 flat config (`eslint.config.mjs` + `eslint .`) and fixed all 11 strict React 19 hook rules errors.
+  - [x] Upgraded Prisma `6.19.3` → `7.10.1` with `prisma.config.ts` and `@prisma/adapter-pg` + `pg` in `lib/db.ts` and all 7 standalone `scripts/*.ts` (verified live against `DreamPath-LMS`).
+  - [x] Upgraded `zod` → `4.6.7`, `@hookform/resolvers` → `7.0.12`, `react-hook-form` → `7.93.0`, `openai` → `6.49.0`, `query-string` → `9.5.1`, `resend` → `6.42.0` (`effect` override `^3.22.6`).
+- **Verification:** `npm audit` → **0 vulnerabilities** (`0 critical, 0 high, 0 moderate, 0 low`); `npx tsc --noEmit` → 0 errors; `npm run lint` → 0 errors; `npm run build` → `BUILD_EXIT=0` (Turbopack compile 3.6s); local + live Production smoke & Playwright E2E verified.

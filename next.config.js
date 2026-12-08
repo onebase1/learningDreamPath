@@ -73,7 +73,7 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "lh3.googleusercontent.com", 
+        hostname: "lh3.googleusercontent.com",
         pathname: "/**",
       },
       {
@@ -113,21 +113,10 @@ const nextConfig = {
       },
     ];
   },
-  eslint: {
-    ignoreDuringBuilds: false, // Enable ESLint checking
-  },
   typescript: {
     ignoreBuildErrors: false, // Enable TypeScript error checking
   },
   output: "standalone",
-  webpack(config) {
-    config.module.rules.push({
-      test: /\.svg$/,
-      use: ["@svgr/webpack"],
-    });
-
-    return config;
-  },
   pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
 };
 

@@ -4,6 +4,28 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 005 — Wave 3 Complete (`T-03`: Next.js 16 + React 19 + Clerk v7 + Prisma 7 + ESLint 9 + Zod 4 + 0 Audit Vulns)
+- **Date:** 2026-12-08
+- **Agent / Task ID:** Antigravity + 3 subagents (`research`, 2x `wave-worker`) / `T-03`
+- **Branch:** `master`
+- **Summary of Changes:**
+  - **Rich Text Modernization:** Uninstalled vulnerable `react-quill` and rewrote `components/editor.tsx` with TipTap 3 (`@tiptap/react`, `StarterKit`, `TextAlign`, `Placeholder`) and `components/preview.tsx` with `dompurify` HTML sanitization; removed unused packages (`uuid`, `@mapbox/rehype-prism`, `shadcn-ui`, `moment`, `lodash`, `xml2js`).
+  - **Next.js 16.5.1 (Turbopack) + React 19.3.1 + Clerk v7.12.2:**
+    - Migrated `middleware.ts` → `proxy.ts`, migrated all 30 App Router pages/layouts/API routes (`Promise<params>` / `Promise<searchParams>`, `use(params)` in client `unlock/page.tsx`) and 2 webhook `await headers()` calls.
+    - Updated `next.config.js` (removed deprecated `eslint` block and unused `@svgr/webpack` override), moved `@uploadthing/react/styles.css` import to `app/layout.tsx`, moved Clerk `afterSignOutUrl="/"` to `<ClerkProvider>`, migrated `/api/user-subscription` from `getAuth` to `await auth()`, upgraded `framer-motion` (`12.x`) and `@headlessui/react`, and added `.npmrc` (`legacy-peer-deps=true`) for clean Vercel installs.
+  - **ESLint 9.39.5 Flat Config:** Replaced `.eslintrc.json` + `next lint` with `eslint.config.mjs` (`eslint-config-next/core-web-vitals`) + `eslint .`; fixed all 11 strict React 19 hook rules errors (`ChapterContent`, `WritingQuizCard`, `credit-packages`, `chapters-list`, `credit-balance`, `sidebar-routes`, `DisplayDebug`, `useErrorRecovery`, `useExamProgress`).
+  - **Prisma 7.10.1 (`@prisma/adapter-pg`):** Created `prisma.config.ts`, removed `url`/`directUrl` from `prisma/schema.prisma`, updated `lib/db.ts` and all 7 standalone `scripts/*.ts` to use `PrismaPg` + `pg.Pool`; verified live query (`63` courses) against `DreamPath-LMS`.
+  - **Ecosystem & Security:** Upgraded `zod` `4.6.7`, `@hookform/resolvers` `7.0.12`, `react-hook-form` `7.93.0`, `openai` `6.49.0`, `query-string` `9.5.1`, `resend` `6.42.0`; fixed Zod 4 breaking changes (`lib/env-validation.ts` `error.issues`, `chapter-access-form.tsx`, `price-form.tsx`); added `"overrides": { "effect": "^3.22.6" }`.
+- **Verification:**
+  - `npm audit`: **0 vulnerabilities** (`0 critical, 0 high, 0 moderate, 0 low` — down from 73 / 22 critical)
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors)
+  - `npm run build`: PASS (`BUILD_EXIT=0`, Turbopack compile 3.6s, 54/54 static pages)
+  - Local `next start` smoke test: `/api/health` → `200 {"status":"ok","database":"connected"}`, `/landing` → `200`, `/credits` → `307`, `/api/credits/balance` → `401`, `/api/user-subscription` → `200 {"planId":"FREE"}`
+- **All Planned Waves (Waves 1, 2, 3) Complete.** Only manual owner actions in [`docs/OWNER_TODO.md`](OWNER_TODO.md) remain.
+
+---
+
 ## Checkpoint 004 — Wave 1 Complete (`T-01`, `T-02`, `T-04`, `T-05`, `T-07`) & Owner Todo Saved
 - **Date:** 2026-12-08
 - **Agent / Task IDs:** Antigravity + 5 parallel `wave-worker` subagents / `T-01`, `T-02`, `T-04`, `T-05`, `T-07`

@@ -8,10 +8,11 @@ import { stripe } from "@/lib/stripe";
 
 export async function POST(
   req: Request,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
     const { userId } = await auth();
+    const { courseId } = await params;
     const user = userId ? await currentUser() : null;
 
     if (!userId || !user || !user.emailAddresses?.[0]?.emailAddress) {
@@ -20,7 +21,7 @@ export async function POST(
 
     const course = await db.course.findUnique({
       where: {
-        id: params.courseId,
+        id: courseId,
         isPublished: true,
       },
     });
@@ -33,7 +34,7 @@ export async function POST(
       where: {
         userId_courseId: {
           userId: user.id,
-          courseId: params.courseId,
+          courseId,
         },
       },
     });
