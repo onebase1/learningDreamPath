@@ -20,15 +20,16 @@
 
 ### `[ ]` 3. Dedicated DreamPath Stripe Account (Onebase Group Ltd) + GBP Price IDs & Webhook (Billing — High)
 - **Current state (2026-12-08):**
-  - Dedicated DreamPath Stripe account created (separate from InStay `acct_1NhIPVIE0P1DhXlF`):
-    - **Sandbox:** `acct_1UjzPlBZawp586WA` (Adaptive Pricing ON — build & test here first)
-    - **Live:** `acct_1UkLJ2BDUL3crMUh` (pending activation)
-  - App code is updated with VAT-inclusive **GBP (£)** pricing (`Free £0`, `Monthly Flex £24/mo`, `3-Month Exam Pass £59 / 90d`, `6-Month Complete Pass £99 / 180d`), UK CCR 2013 immediate-access consent (`consent_collection` + `custom_text`), idempotent Exam Pass fulfillment, `invoice.payment_failed` (3-day grace window), and `charge.refunded` access revocation.
-  - Vercel currently still holds InStay's old `STRIPE_API_KEY` and `STRIPE_WEBHOOK_SECRET` (no stale `STRIPE_PRICE_*` vars exist in Vercel).
-- **Action needed (see [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md) §4):**
-  1. Create a Restricted Sandbox Key (`rk_test_...`) on `acct_1UjzPlBZawp586WA` (Products/Prices/Webhook Endpoints/Billing Portal: Write) and run [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md) §4.
-  2. Set Terms URL = `https://dreampathlearning.com/legal/terms` in Stripe Settings → Checkout & Payment Links → Public details (required for `consent_collection.terms_of_service = "required"`).
-  3. Replace `STRIPE_API_KEY` & `STRIPE_WEBHOOK_SECRET` and add `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_PASS_3M`, `STRIPE_PRICE_PASS_6M` in Vercel + `.env` (first Sandbox, then repeat §4 on Live `acct_1UkLJ2BDUL3crMUh` once activated).
+  - **Sandbox `acct_1UjzPlBZawp586WA` CONFIGURED & SYNCED TO VERCEL:**
+    - `STRIPE_PRICE_MONTHLY=price_1UkLcaBZawp586WA5gvHWH2m` (`£24/mo`, VAT-inclusive, `prod_VltOdmXkEXgLRK`)
+    - `STRIPE_PRICE_PASS_3M=price_1UkLdsBZawp586WAv0cgtD75` (`£59` one-off, VAT-inclusive, `prod_VltPrcmgREFXAl`)
+    - `STRIPE_PRICE_PASS_6M=price_1UkLeGBZawp586WAybEkNyuN` (`£99` one-off, VAT-inclusive, `prod_VltQPdQOX6QyH7`)
+    - Webhook `we_1UkLgcBZawp586WA9FYqwDLW` (all 6 events, API `2026-11-18.endive`), Billing Portal `bpc_1UkLiVBZawp586WARtGKMGGy`, Adaptive Pricing ON.
+    - Stripe SDK upgraded to `v23.2.0` (matches `2026-11-18.endive`), `consent_collection` gated behind `STRIPE_REQUIRE_TOS_CONSENT="true"` (OFF in Sandbox), and explicit UK CCR 2013 digital-access consent collected & stored on `/subscription` before Checkout.
+  - **Live `acct_1UkLJ2BDUL3crMUh`:** Not yet activated.
+- **Action needed before Live launch:**
+  1. **Set up `support@dreampathlearning.com` mailbox / MX records (HIGH):** DNS check (`2026-12-08`) confirmed `dreampathlearning.com` currently has **NO MX records** on Hostinger DNS (`ns1.dns-parking.com`), so `support@dreampathlearning.com` cannot receive mail yet. Configure MX + mailbox/forwarding before adding it to Live Stripe Public Details.
+  2. Once Live `acct_1UkLJ2BDUL3crMUh` is activated: re-run [`docs/STRIPE_SETUP_BRIEF.md`](STRIPE_SETUP_BRIEF.md) §4 in Live Mode, set Terms/Privacy URLs & `support@dreampathlearning.com` in Live Public Details, swap Vercel Production to Live `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET`, Live `STRIPE_PRICE_{MONTHLY,PASS_3M,PASS_6M}`, and set `STRIPE_REQUIRE_TOS_CONSENT=true` in Vercel Production.
 
 ### `[ ]` 4. (Optional) Configure Upstash Redis for Distributed Rate Limiting (Production Hardening)
 - **Context:** `T-07` upgraded `lib/rate-limit.ts` to support Upstash Redis REST API with automatic in-memory fallback.

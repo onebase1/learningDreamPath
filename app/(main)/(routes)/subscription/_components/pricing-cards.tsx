@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -31,6 +32,8 @@ function formatDate(isoDate: string): string {
   }).format(parsed);
 }
 
+const DIGITAL_CONSENT_VERSION = "2026-12-08-v1";
+
 export function PricingSection() {
   const { isSignedIn } = useAuth();
   const router = useRouter();
@@ -39,6 +42,8 @@ export function PricingSection() {
     useState<UserSubscriptionState | null>(null);
   const [loadingPlanId, setLoadingPlanId] = useState<PlanId | null>(null);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const [digitalConsentAccepted, setDigitalConsentAccepted] = useState(false);
+  const [consentHighlight, setConsentHighlight] = useState(false);
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -131,12 +136,27 @@ export function PricingSection() {
       return;
     }
 
+    if (!digitalConsentAccepted) {
+      setConsentHighlight(true);
+      toast.error(
+        "Please tick the immediate digital access & cancellation consent box below before continuing to checkout."
+      );
+      document
+        .getElementById("digital-consent-box")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
     setLoadingPlanId(planId);
     try {
       const res = await fetch("/api/subscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({
+          planId,
+          digitalConsentAccepted: true,
+          consentVersion: DIGITAL_CONSENT_VERSION,
+        }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -297,6 +317,51 @@ export function PricingSection() {
             );
           })}
         </div>
+
+        {isSignedIn && (
+          <div
+            id="digital-consent-box"
+            className={`mt-10 max-w-3xl mx-auto rounded-xl border p-4 sm:p-5 transition-colors ${
+              consentHighlight && !digitalConsentAccepted
+                ? "border-amber-400 bg-amber-500/15"
+                : "border-white/15 bg-white/5"
+            }`}
+          >
+            <label className="flex items-start gap-3 cursor-pointer text-sm text-indigo-100 leading-relaxed">
+              <input
+                type="checkbox"
+                data-testid="digital-consent-checkbox"
+                checked={digitalConsentAccepted}
+                onChange={(e) => {
+                  setDigitalConsentAccepted(e.target.checked);
+                  if (e.target.checked) setConsentHighlight(false);
+                }}
+                className="mt-1 h-4 w-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/legal/terms"
+                  target="_blank"
+                  className="underline text-white hover:text-indigo-200"
+                >
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/legal/refund"
+                  target="_blank"
+                  className="underline text-white hover:text-indigo-200"
+                >
+                  Refund Policy
+                </Link>
+                , request immediate digital access to DreamPath Learning, and
+                acknowledge that for one-time Exam Passes I lose my 14-day
+                statutory right to cancel once digital access begins.
+              </span>
+            </label>
+          </div>
+        )}
 
         {isSignedIn && hasPaidAccess && isRecurring && (
           <div className="mt-10 text-center">

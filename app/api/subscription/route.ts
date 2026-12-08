@@ -7,6 +7,31 @@ import { db } from "@/lib/db";
 import { PLANS, type PlanId } from "@/config/subscription";
 import { getUserAccess } from "@/lib/access";
 
+export const DIGITAL_CONSENT_VERSION = "2026-12-08-v1";
+export const DIGITAL_CONSENT_WORDING =
+  "I agree to the Terms of Service and Refund Policy, request immediate digital access to DreamPath Learning, and acknowledge that I lose my 14-day statutory right to cancel once digital access begins.";
+
+function getSubscriptionPeriodBounds(subscription: Stripe.Subscription): {
+  periodStart: Date;
+  periodEnd: Date | null;
+} {
+  const firstItem = subscription.items?.data?.[0] as
+    | { current_period_start?: number; current_period_end?: number }
+    | undefined;
+  const legacySub = subscription as unknown as {
+    current_period_start?: number;
+    current_period_end?: number;
+  };
+
+  const startSec = firstItem?.current_period_start ?? legacySub.current_period_start;
+  const endSec = firstItem?.current_period_end ?? legacySub.current_period_end;
+
+  return {
+    periodStart: startSec ? new Date(startSec * 1000) : new Date(),
+    periodEnd: endSec ? new Date(endSec * 1000) : null,
+  };
+}
+
 export async function GET() {
   try {
     const { userId } = await auth();
@@ -34,7 +59,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    let body: { planId?: unknown };
+    let body: {
+      planId?: unknown;
+      digitalConsentAccepted?: unknown;
+      consentVersion?: unknown;
+    };
     try {
       body = await req.json();
     } catch {
@@ -44,7 +73,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { planId } = body;
+    const { planId, digitalConsentAccepted, consentVersion } = body;
     if (
       typeof planId !== "string" ||
       !Object.prototype.hasOwnProperty.call(PLANS, planId)
@@ -77,18 +106,15 @@ export async function POST(req: NextRequest) {
             { cancel_at_period_end: true }
           );
 
-          const periodEnd = new Date(
-            updatedSubscription.current_period_end * 1000
-          );
+          const { periodStart, periodEnd } =
+            getSubscriptionPeriodBounds(updatedSubscription);
 
           await db.subscription.update({
             where: { userId },
             data: {
               status: updatedSubscription.status,
               cancelAtPeriodEnd: true,
-              currentPeriodStart: new Date(
-                updatedSubscription.current_period_start * 1000
-              ),
+              currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
             },
           });
@@ -96,7 +122,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             url: `${baseUrl}/`,
             cancelAtPeriodEnd: true,
-            currentPeriodEnd: periodEnd.toISOString(),
+            currentPeriodEnd: periodEnd?.toISOString() ?? null,
           });
         } catch (stripeError) {
           const isAlreadyCanceled =
@@ -134,6 +160,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: `${baseUrl}/` });
     }
 
+    // Require explicit UK CCR 2013 immediate digital access & 14-day waiver consent before Checkout
+    if (digitalConsentAccepted !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Please tick the digital access & cancellation consent box before continuing to checkout.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const recordedConsentVersion =
+      typeof consentVersion === "string" && consentVersion.trim().length > 0
+        ? consentVersion.trim().slice(0, 64)
+        : DIGITAL_CONSENT_VERSION;
+    const consentedAt = new Date().toISOString();
+
+    // Persist durable consent audit record tied to userId
+    await db.analytics.create({
+      data: {
+        userId,
+        eventType: "digital_access_consent",
+        metadata: {
+          planId: typedPlanId,
+          consentVersion: recordedConsentVersion,
+          consentedAt,
+          wording: DIGITAL_CONSENT_WORDING,
+        },
+      },
+    });
+
     // Reuse or create Stripe customer so the Billing Portal & invoices work cleanly
     let stripeCustomer = await db.stripeCustomer.findUnique({
       where: { userId },
@@ -162,10 +219,12 @@ export async function POST(req: NextRequest) {
 
     const termsUrl = `${baseUrl}/legal/terms`;
     const refundUrl = `${baseUrl}/legal/refund`;
+    // Stripe requires Terms URL configured in Dashboard Public Details before consent_collection.terms_of_service works.
+    // Disabled by default in Sandbox (where Public Details are locked); set STRIPE_REQUIRE_TOS_CONSENT="true" in Live.
+    const requireStripeTosConsent =
+      process.env.STRIPE_REQUIRE_TOS_CONSENT === "true";
 
     // One-time Exam Pass checkout (90-day PASS_3M or 180-day PASS_6M)
-    // Uses Stripe Checkout Sessions (mode: "payment") so Adaptive Pricing works natively.
-    // Includes UK Consumer Contracts Regulations 2013 immediate-access consent & 14-day waiver notice.
     if (plan.mode === "payment") {
       const durationDays = plan.durationDays ?? 90;
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
@@ -189,18 +248,21 @@ export async function POST(req: NextRequest) {
 
       const session = await stripe.checkout.sessions.create({
         customer: stripeCustomer.stripeCustomerId,
-        payment_method_types: ["card"],
         mode: "payment",
         line_items: lineItems,
-        consent_collection: {
-          terms_of_service: "required",
-        },
+        ...(requireStripeTosConsent
+          ? { consent_collection: { terms_of_service: "required" } }
+          : {}),
         custom_text: {
-          terms_of_service_acceptance: {
-            message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}), request immediate digital access to DreamPath Learning, and acknowledge that I lose my 14-day statutory right to cancel once digital access begins.`,
-          },
+          ...(requireStripeTosConsent
+            ? {
+                terms_of_service_acceptance: {
+                  message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}), request immediate digital access, and acknowledge losing my 14-day cancellation right once access begins.`,
+                },
+              }
+            : {}),
           submit: {
-            message: `One-time payment for ${durationDays} days of immediate digital access (no auto-renewal).`,
+            message: `One-time payment for ${durationDays} days of immediate digital access (no auto-renewal). By paying, you confirm immediate digital access begins straight away and waive the 14-day statutory cancellation period.`,
           },
         },
         metadata: {
@@ -208,6 +270,8 @@ export async function POST(req: NextRequest) {
           userId,
           planId: typedPlanId,
           durationDays: String(durationDays),
+          consentVersion: recordedConsentVersion,
+          consentedAt,
         },
         success_url: `${baseUrl}/?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/subscription`,
@@ -221,7 +285,7 @@ export async function POST(req: NextRequest) {
     // until their existing pass expires so they are never double-charged.
     const currentAccess = await getUserAccess(userId);
     const now = new Date();
-    const minTrialEndMs = now.getTime() + 48 * 60 * 60 * 1000; // Stripe requires trial_end >= 48h in future
+    const minTrialEndMs = now.getTime() + 48 * 60 * 60 * 1000;
     const deferredTrialEnd =
       currentAccess.hasPaidAccess &&
       !currentAccess.isRecurring &&
@@ -243,7 +307,7 @@ export async function POST(req: NextRequest) {
                 product_data: {
                   name: `DreamPath ${plan.name}`,
                   description:
-                    "Unlimited access to all DreamPath OET practice courses. Cancel anytime.",
+                    "Unlimited access to all playable DreamPath OET courses. Cancel anytime.",
                   tax_code: "txcd_10000000",
                 },
                 unit_amount: Math.round(plan.price * 100),
@@ -253,26 +317,37 @@ export async function POST(req: NextRequest) {
 
     const session = await stripe.checkout.sessions.create({
       customer: stripeCustomer.stripeCustomerId,
-      payment_method_types: ["card"],
       mode: "subscription",
       line_items: lineItems,
-      consent_collection: {
-        terms_of_service: "required",
-      },
+      ...(requireStripeTosConsent
+        ? { consent_collection: { terms_of_service: "required" } }
+        : {}),
       custom_text: {
-        terms_of_service_acceptance: {
-          message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}) and request immediate digital access to DreamPath Learning (cancel anytime).`,
+        ...(requireStripeTosConsent
+          ? {
+              terms_of_service_acceptance: {
+                message: `I agree to the [Terms of Service](${termsUrl}) and [Refund Policy](${refundUrl}) and request immediate digital access to DreamPath Learning (cancel anytime).`,
+              },
+            }
+          : {}),
+        submit: {
+          message:
+            "Immediate digital access begins upon payment. Cancel anytime from Manage Billing.",
         },
       },
       metadata: {
         userId,
         planId: typedPlanId,
+        consentVersion: recordedConsentVersion,
+        consentedAt,
       },
       subscription_data: {
         ...(deferredTrialEnd ? { trial_end: deferredTrialEnd } : {}),
         metadata: {
           userId,
           planId: typedPlanId,
+          consentVersion: recordedConsentVersion,
+          consentedAt,
         },
       },
       success_url: `${baseUrl}/?session_id={CHECKOUT_SESSION_ID}`,

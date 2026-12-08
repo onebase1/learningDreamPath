@@ -4,6 +4,21 @@ Append a new checkpoint entry at the top of this file after completing any signi
 
 ---
 
+## Checkpoint 010 — Stripe Sandbox Integration Complete (`acct_1UjzPlBZawp586WA`), Stripe SDK v23 (`2026-11-18.endive`), Pre-Checkout UK Consent & Live Checkout Verification
+- **Date:** 2026-12-08
+- **Agent:** Antigravity
+- **Branch:** `master`
+- **Summary of Changes:**
+  - **Synced Sandbox Price IDs to Vercel (`production`, `preview`, `development`) & `.env`:** `STRIPE_PRICE_MONTHLY=price_1UkLcaBZawp586WA5gvHWH2m`, `STRIPE_PRICE_PASS_3M=price_1UkLdsBZawp586WAv0cgtD75`, `STRIPE_PRICE_PASS_6M=price_1UkLeGBZawp586WAybEkNyuN`.
+  - **Stripe SDK v23.2.0 (`2026-11-18.endive` compatibility):** Upgraded `stripe` `13.11.0` → `23.2.0` (0 audit vulns), removed legacy `apiVersion: "2023-08-16"` pin in `lib/stripe.ts`, added dual-shape helpers in `app/api/webhook/route.ts` & `app/api/subscription/route.ts` reading `subscription.items.data[0].current_period_start/end` and `invoice.parent.subscription_details.subscription` (with legacy fallbacks), and mapped `subscription.pause_collection` → `status: "paused"` (no access in `lib/access.ts`).
+  - **Sandbox `consent_collection` Unblocked + Durable UK CCR 2013 Pre-Checkout Consent:**
+    - Put Stripe `consent_collection.terms_of_service` behind `STRIPE_REQUIRE_TOS_CONSENT="true"` (OFF in Sandbox while Stripe Public Details are locked; re-enable in Live).
+    - Added required express UK digital-access & 14-day cancellation waiver checkbox on `/subscription` (`pricing-cards.tsx`), enforced server-side in `POST /api/subscription`, persisted timestamp + wording version (`2026-12-08-v1`) in `db.analytics` (`digital_access_consent`) & Stripe Session metadata, and surfaced via `custom_text.submit` in Checkout.
+  - **DNS Mailbox Audit (`support@dreampathlearning.com`):** Confirmed `dreampathlearning.com` currently has **no MX records** on Hostinger DNS (`ns1.dns-parking.com`); logged in `docs/OWNER_TODO.md` to configure before Live Public Details.
+- **Verification:** `npm audit` (0 vulns), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm run build` (`BUILD_EXIT=0`), deployed to Production and verified live Sandbox Checkout Session creation on `https://dreampathlearning.com/subscription`!
+
+---
+
 ## Checkpoint 009 — Stripe Pre-Provisioning Hardening (Idempotency, Refunds/Failed Renewals, UK CCR 2013 Consent, Playable Skill Alignment)
 - **Date:** 2026-12-08
 - **Agent:** Antigravity

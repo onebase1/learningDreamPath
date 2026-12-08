@@ -17,6 +17,7 @@ const envSchema = z.object({
   STRIPE_PRICE_MONTHLY: z.string().min(1, 'Stripe Monthly price ID is required').optional(),
   STRIPE_PRICE_PASS_3M: z.string().min(1, 'Stripe 3-Month Pass price ID is required').optional(),
   STRIPE_PRICE_PASS_6M: z.string().min(1, 'Stripe 6-Month Pass price ID is required').optional(),
+  STRIPE_REQUIRE_TOS_CONSENT: z.enum(['true', 'false']).optional(),
   STRIPE_PRICE_BASIC: z.string().min(1, 'Stripe Basic price ID is required').optional(),
   STRIPE_PRICE_PRO: z.string().min(1, 'Stripe Pro price ID is required').optional(),
   STRIPE_PRICE_PREMIUM: z.string().min(1, 'Stripe Premium price ID is required').optional(),

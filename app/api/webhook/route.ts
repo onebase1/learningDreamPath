@@ -32,6 +32,45 @@ function resolvePlanId(subscription: Stripe.Subscription): string {
   return priceId ?? "FREE";
 }
 
+function getSubscriptionPeriodBounds(subscription: Stripe.Subscription): {
+  periodStart: Date;
+  periodEnd: Date | null;
+} {
+  // Stripe API >= 2025-03-31 (incl. 2026-11-18.endive) stores period bounds on subscription.items.data[0]
+  const firstItem = subscription.items?.data?.[0] as
+    | { current_period_start?: number; current_period_end?: number }
+    | undefined;
+  const legacySub = subscription as unknown as {
+    current_period_start?: number;
+    current_period_end?: number;
+  };
+
+  const startSec = firstItem?.current_period_start ?? legacySub.current_period_start;
+  const endSec = firstItem?.current_period_end ?? legacySub.current_period_end;
+
+  return {
+    periodStart: startSec ? new Date(startSec * 1000) : new Date(),
+    periodEnd: endSec ? new Date(endSec * 1000) : null,
+  };
+}
+
+function getInvoiceSubscriptionId(invoice: Stripe.Invoice): string | undefined {
+  // Stripe API >= 2025-03-31 (incl. 2026-11-18.endive) moves subscription onto invoice.parent.subscription_details
+  const parentSub = invoice.parent?.subscription_details?.subscription;
+  if (typeof parentSub === "string") return parentSub;
+  if (parentSub && typeof parentSub === "object" && "id" in parentSub) {
+    return parentSub.id;
+  }
+
+  const legacyInvoice = invoice as unknown as {
+    subscription?: string | { id?: string } | null;
+  };
+  if (typeof legacyInvoice.subscription === "string") {
+    return legacyInvoice.subscription;
+  }
+  return legacyInvoice.subscription?.id;
+}
+
 export async function POST(req: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -303,12 +342,17 @@ export async function POST(req: Request) {
         const isDeleted =
           event.type === "customer.subscription.deleted" ||
           subscription.status === "canceled";
+        const isPaused = Boolean(subscription.pause_collection);
+        const effectiveStatus = isDeleted
+          ? "canceled"
+          : isPaused
+          ? "paused"
+          : subscription.status;
         const userId = subscription.metadata?.userId;
         const planId = isDeleted ? "FREE" : resolvePlanId(subscription);
-        const periodStart = new Date(subscription.current_period_start * 1000);
-        const periodEnd = isDeleted
-          ? null
-          : new Date(subscription.current_period_end * 1000);
+        const { periodStart, periodEnd: rawPeriodEnd } =
+          getSubscriptionPeriodBounds(subscription);
+        const periodEnd = isDeleted ? null : rawPeriodEnd;
         const stripeSubscriptionId = isDeleted ? null : subscription.id;
         const cancelAtPeriodEnd = isDeleted
           ? false
@@ -320,7 +364,7 @@ export async function POST(req: Request) {
             where: { userId },
             update: {
               stripeSubscriptionId,
-              status: subscription.status,
+              status: effectiveStatus,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
@@ -329,7 +373,7 @@ export async function POST(req: Request) {
             create: {
               userId,
               stripeSubscriptionId,
-              status: subscription.status,
+              status: effectiveStatus,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
@@ -342,7 +386,7 @@ export async function POST(req: Request) {
             where: { stripeSubscriptionId: subscription.id },
             data: {
               stripeSubscriptionId,
-              status: subscription.status,
+              status: effectiveStatus,
               planId,
               currentPeriodStart: periodStart,
               currentPeriodEnd: periodEnd,
@@ -355,10 +399,7 @@ export async function POST(req: Request) {
 
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
-        const stripeSubId =
-          typeof invoice.subscription === "string"
-            ? invoice.subscription
-            : invoice.subscription?.id;
+        const stripeSubId = getInvoiceSubscriptionId(invoice);
 
         if (stripeSubId) {
           // Mark subscription past_due — lib/access.ts grants a 3-day grace window

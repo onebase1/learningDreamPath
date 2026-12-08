@@ -157,6 +157,8 @@ test.describe.serial('Authenticated Student Verification', () => {
         await db.courseProgress.deleteMany({ where: { userId: ephemeralClerkUserId } });
         await db.userAnswer.deleteMany({ where: { userId: ephemeralClerkUserId } });
         await db.subscription.deleteMany({ where: { userId: ephemeralClerkUserId } });
+        await db.stripeCustomer.deleteMany({ where: { userId: ephemeralClerkUserId } });
+        await db.analytics.deleteMany({ where: { userId: ephemeralClerkUserId } });
         await db.user.deleteMany({ where: { id: ephemeralClerkUserId } });
       } finally {
         if (CLERK_SECRET) {
@@ -293,12 +295,20 @@ test.describe.serial('Authenticated Student Verification', () => {
     await expect(page.getByRole('button', { name: 'Search Courses' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Browse by Profession' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dashboard' })).toBeVisible();
-    // Verify canonical GBP pricing ladder renders
+    // Verify canonical GBP pricing ladder + UK digital consent checkbox render
     await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£24');
     await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£59');
     await expect(page.locator('[data-testid="pricing-section"]')).toContainText('£99');
+    const consentCheckbox = page.locator('[data-testid="digital-consent-checkbox"]');
+    await expect(consentCheckbox).toBeVisible();
 
-    console.log('✅ /subscription renders consistent dashboard sidebar when signed in');
+    // Tick UK CCR 2013 consent box and click 3-Month Exam Pass -> verifies live Stripe Checkout Session creation
+    await consentCheckbox.check();
+    await page.locator('[data-testid="upgrade-pass_3m"]').click();
+    await page.waitForURL(/checkout\.stripe\.com/, { timeout: 25000 });
+    expect(page.url()).toContain('checkout.stripe.com');
+
+    console.log('✅ /subscription renders consistent dashboard sidebar, UK consent & redirects to live Stripe Checkout');
   });
 
   test('CRITICAL: Listening Part B questions render in exact audio questionNumber order (25-30)', async ({ page }) => {
