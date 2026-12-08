@@ -4,8 +4,6 @@ import { Resend } from "resend";
 import { contactRateLimit } from "@/lib/rate-limit";
 import { escapeHtml } from "@/lib/sanitize";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(req: NextRequest) {
   const rateLimitResponse = contactRateLimit(req);
   if (rateLimitResponse) {
@@ -13,6 +11,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      return new NextResponse("Email service not configured", { status: 503 });
+    }
+    const resend = new Resend(apiKey);
     const user = await currentUser();
 
     if (!user || !user.id) {

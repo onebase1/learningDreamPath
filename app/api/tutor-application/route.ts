@@ -3,7 +3,6 @@ import { Resend } from 'resend';
 import { contactRateLimit } from '@/lib/rate-limit';
 import { escapeHtml } from '@/lib/sanitize';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
@@ -13,6 +12,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: 'Email service is not configured' },
+        { status: 503 }
+      );
+    }
+    const resend = new Resend(apiKey);
     const body = await request.json();
     const {
       firstName,
